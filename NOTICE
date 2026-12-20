@@ -1,0 +1,59 @@
+Artiin
+Copyright (C) 2026 musa-cmyk · Ruang Digital
+SPDX-License-Identifier: GPL-3.0-or-later
+
+Program ini adalah perangkat lunak bebas: Anda boleh membagikan dan/atau mengubahnya
+di bawah ketentuan GNU General Public License sebagaimana diterbitkan oleh Free Software
+Foundation, baik versi 3 dari Lisensi, atau (sesuai pilihan Anda) versi yang lebih baru,
+dengan ketentuan tambahan di bawah ini. Lihat berkas LICENSE.
+
+This program is free software: you can redistribute it and/or modify it under the terms
+of the GNU General Public License as published by the Free Software Foundation, either
+version 3 of the License, or (at your option) any later version, with the additional
+terms below. See the LICENSE file.
+
+------------------------------------------------------------------------------------------
+KETENTUAN TAMBAHAN (GPL-3.0 PASAL 7b)
+------------------------------------------------------------------------------------------
+Setiap salinan atau karya turunan dari perangkat lunak ini wajib tetap menampilkan
+atribusi "Dibuat oleh musa-cmyk · Ruang Digital" beserta tautan ke repositori asli
+https://github.com/musa-cmyk/artiin pada layar Tentang (Appropriate Legal Notices)
+aplikasi.
+
+------------------------------------------------------------------------------------------
+ADDITIONAL TERMS (GPL-3.0 SECTION 7b)
+------------------------------------------------------------------------------------------
+Every copy or derivative work of this software must keep displaying the attribution
+"Dibuat oleh musa-cmyk · Ruang Digital" ("Made by musa-cmyk · Ruang Digital") together
+with a link to the original repository https://github.com/musa-cmyk/artiin on the
+application's About screen (its Appropriate Legal Notices).
+
+------------------------------------------------------------------------------------------
+IZIN TAMBAHAN: GOOGLE ML KIT (GPL-3.0 PASAL 7)
+------------------------------------------------------------------------------------------
+Artiin memakai pustaka Google ML Kit (Translation dan Language Identification) untuk
+penerjemahan offline. ML Kit bukan perangkat lunak bebas dan tunduk pada ketentuannya
+sendiri. Sebagai izin tambahan berdasarkan pasal 7 GPL-3.0, pemegang hak cipta Artiin
+mengizinkan Anda menggabungkan dan mendistribusikan program ini bersama pustaka Google
+ML Kit tersebut, tanpa kewajiban menyediakan kode sumber ML Kit. Izin ini tidak
+mengubah kewajiban GPL-3.0 untuk bagian lain program. Anda boleh menghapus izin
+tambahan ini dari karya turunan Anda.
+
+------------------------------------------------------------------------------------------
+ADDITIONAL PERMISSION: GOOGLE ML KIT (GPL-3.0 SECTION 7)
+------------------------------------------------------------------------------------------
+Artiin uses the Google ML Kit libraries (Translation and Language Identification) for
+offline translation. ML Kit is not free software and is governed by its own terms. As
+an additional permission under section 7 of the GPL-3.0, the copyright holders of
+Artiin give you permission to combine and distribute this program with those Google
+ML Kit libraries, without the obligation to provide ML Kit's source code. This
+permission does not change the GPL-3.0 obligations for any other part of the program.
+You may remove this additional permission from your derivative works.
+
+------------------------------------------------------------------------------------------
+Catatan / Note
+------------------------------------------------------------------------------------------
+Ketentuan dan izin tambahan ini hanya berlaku untuk bagian yang hak ciptanya dimiliki
+pembuat Artiin. Komponen pihak ketiga tetap di bawah lisensinya masing-masing (lihat
+README). These terms apply only to material copyrighted by the Artiin authors.
+Third-party components keep their own licenses (see README).

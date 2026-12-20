@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "announcements": [
+    {
+      "id": "2026-12-20-selamat-datang",
+      "type": "info",
+      "title": "Selamat datang di Artiin 👋",
+      "body": "Mulai dari tab Bahasa: unduh bahasa yang Anda perlukan, lalu terjemahkan dokumen PDF, Word, EPUB, atau TXT tanpa internet. Info dan versi baru akan muncul di lonceng ini. Ada saran atau kendala? Tulis di halaman Issues.",
+      "url": "https://github.com/musa-cmyk/artiin/issues",
+      "date": "2026-12-20",
+      "minVersion": "",
+      "maxVersion": "",
+      "pinned": false
+    }
+  ],
+  "donation": {
+    "saweria": "https://saweria.co/pixeldev",
+    "trakteer": "",
+    "github": "",
+    "message": "Artiin gratis, tanpa iklan, dan open source. Kalau aplikasi ini membantu, dukung pengembangannya supaya bisa terus diperbaiki dan diperbarui 🙏"
+  }
+}
