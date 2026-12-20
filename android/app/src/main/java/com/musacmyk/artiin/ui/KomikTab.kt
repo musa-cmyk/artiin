@@ -108,8 +108,14 @@ fun KomikTab(vm: MainViewModel, pad: PaddingValues) {
                         Text("Membuka…", fontSize = 14.sp)
                     } else {
                         Tombol("Pilih gambar atau komik", Modifier.fillMaxWidth()) { pilih.launch(MIME_KOMIK) }
-                        Text("Beberapa gambar sekaligus, satu file CBZ, atau satu PDF.", fontSize = 12.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("Beberapa gambar sekaligus, satu file CBZ, atau satu PDF.", fontSize = 12.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+                            TextButton(onClick = { vm.tampilLink = true }) { Text("Tempel link") }
+                        }
+                        TextButton(onClick = { vm.tab = Tab.WEB }, contentPadding = PaddingValues(0.dp)) {
+                            Text("Baca komik online? Buka di tab Web", fontSize = 13.sp)
+                        }
                     }
                 }
             }

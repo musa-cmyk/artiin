@@ -107,8 +107,11 @@ fun DokumenTab(vm: MainViewModel, pad: PaddingValues) {
                         Text("Membaca file…", fontSize = 14.sp)
                     } else {
                         Tombol("Pilih file", Modifier.fillMaxWidth()) { pilihFile.launch(MIME) }
-                        Text("Bisa memilih beberapa file sekaligus.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(top = 6.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("Bisa memilih beberapa file sekaligus.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.weight(1f))
+                            TextButton(onClick = { vm.tampilLink = true }) { Text("Tempel link") }
+                        }
                     }
                 }
             }

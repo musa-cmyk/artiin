@@ -12,6 +12,8 @@ import com.musacmyk.artiin.dokumen.Jenis
 import com.musacmyk.artiin.dokumen.OpsiSimpan
 import com.musacmyk.artiin.kerja.Kerja
 import com.musacmyk.artiin.komik.KerjaKomik
+import com.musacmyk.artiin.web.TujuanUnduh
+import com.musacmyk.artiin.web.Unduhan
 import com.musacmyk.artiin.kerja.Mesin
 import com.musacmyk.artiin.lang.DaftarBahasa
 import com.musacmyk.artiin.lang.PaketBahasa
@@ -22,7 +24,7 @@ import com.musacmyk.artiin.terjemah.GalatTerjemah
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
-enum class Tab { DOKUMEN, KOMIK, TEKS, BAHASA }
+enum class Tab { DOKUMEN, KOMIK, WEB, TEKS, BAHASA }
 
 class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val prefs = app.getSharedPreferences("artiin", Context.MODE_PRIVATE)
@@ -109,8 +111,26 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun mulaiKomik() = KerjaKomik.mulai(getApplication(), dari, ke, KerjaKomik.state.value.format)
 
+    // ------------------------------------------------------------ links & web
+    /** A page the browser tab should open next. */
+    var webMinta by mutableStateOf<String?>(null)
+    var tampilLink by mutableStateOf(false)
+
+    /** A link to a file is downloaded and opened in the right tab; a web page opens in the browser tab. */
+    fun bukaLink(link: String) {
+        tampilLink = false
+        Unduhan.unduh(getApplication(), link) { t ->
+            when (t) {
+                is TujuanUnduh.Dokumen -> bukaDokumen(t.uri)
+                is TujuanUnduh.Komik -> bukaKomik(listOf(t.uri))
+                is TujuanUnduh.Halaman -> { tab = Tab.WEB; webMinta = t.url }
+            }
+        }
+    }
+
     // ------------------------------------------------------------ text
     fun terimaTeks(teks: String) {
+        Unduhan.linkDari(teks)?.let { return bukaLink(it) }
         tab = Tab.TEKS
         teksMasuk = teks
         teksHasil = ""
