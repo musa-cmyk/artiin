@@ -8,6 +8,8 @@ import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextDirectionHeuristics
 import android.text.TextPaint
+import com.musacmyk.artiin.lang.Bahasa
+import com.musacmyk.artiin.lang.DaftarBahasa
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.pdmodel.encryption.InvalidPasswordException
 import com.tom_roush.pdfbox.text.PDFTextStripper
@@ -21,7 +23,8 @@ import java.io.OutputStream
 class DokumenPdf(override val nama: String, bytes: ByteArray) : DokumenTerjemah {
     override val jenis = Jenis.PDF
     override val bisaDwibahasa = true
-    override val catatan = "Hasil berupa PDF baru berisi teks terjemahan, disusun mengikuti halaman aslinya. " +
+    override val formatHasil = listOf(Jenis.PDF, Jenis.DOCX)
+    override val catatan = "Hasil berupa file baru (PDF atau Word) berisi teks terjemahan, disusun mengikuti halaman aslinya. " +
         "Gambar dan tata letak kolom tidak ikut."
     override val segmen: List<Segmen>
     private val jumlahHalaman: Int
@@ -59,6 +62,19 @@ class DokumenPdf(override val nama: String, bytes: ByteArray) : DokumenTerjemah 
     }
 
     override fun tulis(out: OutputStream, terjemahan: Map<Int, String>, ke: String, opsi: OpsiSimpan) {
+        if (formatUntuk(opsi) == Jenis.DOCX) {
+            var halaman = 0
+            val isi = segmen.flatMap { s ->
+                val baru = halaman != 0 && s.halaman != halaman
+                halaman = s.halaman
+                listOfNotNull(
+                    if (opsi.dwibahasa) DocxBaru.Paragraf(s.asli, asli = true, halamanBaru = baru) else null,
+                    DocxBaru.Paragraf(terjemahan[s.id] ?: s.asli, halamanBaru = baru && !opsi.dwibahasa),
+                )
+            }
+            DocxBaru.tulis(out, isi, rtl = Bahasa(ke, DaftarBahasa.nama(ke)).rtl)
+            return
+        }
         val pdf = PdfDocument()
         val teks = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 11f; color = Color.rgb(25, 25, 25) }
         val asli = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 9.5f; color = Color.rgb(120, 120, 120) }

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -19,6 +20,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -44,9 +46,13 @@ import androidx.compose.ui.unit.sp
 import com.musacmyk.artiin.MainViewModel
 import com.musacmyk.artiin.Tab
 import com.musacmyk.artiin.dokumen.Jenis
+import com.musacmyk.artiin.dokumen.OpsiSimpan
 import com.musacmyk.artiin.dokumen.Segmen
 import com.musacmyk.artiin.dokumen.Simpan
+import com.musacmyk.artiin.kerja.Antrean
+import com.musacmyk.artiin.kerja.EntriRiwayat
 import com.musacmyk.artiin.kerja.Kerja
+import com.musacmyk.artiin.kerja.Riwayat
 import com.musacmyk.artiin.kerja.StatusKerja
 import com.musacmyk.artiin.lang.DaftarBahasa
 import com.musacmyk.artiin.lang.PaketBahasa
@@ -61,8 +67,14 @@ private val MIME = arrayOf(
 fun DokumenTab(vm: MainViewModel, pad: PaddingValues) {
     val k by Kerja.state.collectAsState()
     val paket by PaketBahasa.state.collectAsState()
-    val pilihFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let(vm::bukaDokumen) }
+    val pilihFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        if (uris.isNotEmpty()) vm.bukaBanyak(uris)
+    }
+    val gantiFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let(vm::bukaDokumen) }
+    val riwayat by Riwayat.daftar.collectAsState()
     var edit by remember { mutableStateOf<Segmen?>(null) }
+    var hapus by remember { mutableStateOf<EntriRiwayat?>(null) }
+    val antrean = k.antrean
     val dok = k.dok
 
     LazyColumn(
@@ -76,7 +88,10 @@ fun DokumenTab(vm: MainViewModel, pad: PaddingValues) {
                 TextButton(onClick = { vm.tab = Tab.BAHASA }, contentPadding = PaddingValues(0.dp)) { Text("Buka tab Bahasa") }
             }
         }
-        if (dok == null) {
+        if (antrean != null && (dok == null || antrean.selesai)) {
+            item { PanelAntrean(k, antrean, vm) }
+            k.galat?.let { g -> if (!antrean.selesai) item { Pesan(g) { k.perluPaket?.let { TombolUnduhPaket(it, vm) } } } }
+        } else if (dok == null) {
             item {
                 Panel(padding = PaddingValues(22.dp)) {
                     Label("Terjemahkan dokumen")
@@ -90,7 +105,11 @@ fun DokumenTab(vm: MainViewModel, pad: PaddingValues) {
                         CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
                         Spacer(Modifier.width(10.dp))
                         Text("Membaca file…", fontSize = 14.sp)
-                    } else Tombol("Pilih file", Modifier.fillMaxWidth()) { pilihFile.launch(MIME) }
+                    } else {
+                        Tombol("Pilih file", Modifier.fillMaxWidth()) { pilihFile.launch(MIME) }
+                        Text("Bisa memilih beberapa file sekaligus.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 6.dp))
+                    }
                 }
             }
             k.galat?.let { g -> item { Pesan(g) } }
@@ -101,8 +120,20 @@ fun DokumenTab(vm: MainViewModel, pad: PaddingValues) {
                     Info("Bisa dikoreksi", "Periksa hasil per paragraf dan ubah sebelum disimpan ulang.")
                 }
             }
+            if (riwayat.isNotEmpty()) {
+                item {
+                    Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.Bottom) {
+                        Label("Riwayat")
+                        Spacer(Modifier.weight(1f))
+                        Text("${riwayat.size} dokumen · ${ukuran(riwayat.sumOf { it.ukuran })}", fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+                items(riwayat, key = { it.id }) { e -> ItemRiwayat(e, onBuka = { Kerja.bukaRiwayat(e) }, onHapus = { hapus = e }) }
+            }
         } else {
-            item { PanelDokumen(k, vm, onGanti = { pilihFile.launch(MIME) }) }
+            if (antrean != null) item { BannerAntrean(antrean) }
+            item { PanelDokumen(k, vm, onGanti = { gantiFile.launch(MIME) }) }
             k.galat?.let { g ->
                 item { Pesan(g) { k.perluPaket?.let { TombolUnduhPaket(it, vm) } } }
             }
@@ -117,6 +148,17 @@ fun DokumenTab(vm: MainViewModel, pad: PaddingValues) {
                 items(dok.segmen, key = { it.id }) { s -> ItemSegmen(s, k.terjemahan[s.id], dok.segmen.getOrNull(s.id - 1)?.halaman) { edit = s } }
             }
         }
+    }
+
+    hapus?.let { e ->
+        AlertDialog(
+            onDismissRequest = { hapus = null },
+            title = { Text("Hapus dari riwayat?") },
+            text = { Text("Salinan dan progres \"${e.nama}\" dihapus dari Artiin. File hasil yang sudah tersimpan di folder Download tidak ikut terhapus.") },
+            confirmButton = { TextButton(onClick = { Riwayat.hapus(e.id); hapus = null }) { Text("Hapus") } },
+            dismissButton = { TextButton(onClick = { hapus = null }) { Text("Batal") } },
+            containerColor = MaterialTheme.colorScheme.surface,
+        )
     }
 
     edit?.let { s ->
@@ -175,6 +217,7 @@ private fun PanelDokumen(k: StatusKerja, vm: MainViewModel, onGanti: () -> Unit)
             }
             Switch(vm.dwibahasa, vm::aturDwibahasa, enabled = !k.berjalan)
         }
+        if (dok.formatHasil.size > 1) PilihFormat(dok.formatHasil, dok.formatUntuk(OpsiSimpan(format = vm.format)), !k.berjalan, vm::aturFormat)
         Spacer(Modifier.size(14.dp))
         val bahasaSama = k.ke == vm.ke && (vm.dari == null || vm.dari == k.dari)
         when {
@@ -248,4 +291,93 @@ private fun ItemSegmen(s: Segmen, hasil: String?, halamanSebelum: Int?, onEdit: 
                 modifier = Modifier.fillMaxWidth().clickable(enabled = hasil != null, onClick = onEdit))
         }
     }
+}
+
+@Composable
+private fun PilihFormat(pilihan: List<Jenis>, terpilih: Jenis, aktif: Boolean, onPilih: (Jenis) -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text("Simpan sebagai", fontSize = 14.sp, modifier = Modifier.weight(1f))
+        pilihan.forEach { j ->
+            FilterChip(selected = j == terpilih, onClick = { onPilih(j) }, enabled = aktif, label = { Text(j.label) },
+                modifier = Modifier.padding(start = 6.dp))
+        }
+    }
+}
+
+@Composable
+private fun PanelAntrean(k: StatusKerja, a: Antrean, vm: MainViewModel) {
+    Panel {
+        if (a.selesai) {
+            Label("Selesai")
+            Spacer(Modifier.size(6.dp))
+            Text("${a.berhasil} dari ${a.file.size} file berhasil diterjemahkan", style = MaterialTheme.typography.titleLarge)
+            Text("Semua hasil ada di Download/${Simpan.FOLDER} dan di daftar Riwayat.", fontSize = 13.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            a.gagal.forEach { g ->
+                Text("• $g", fontSize = 12.sp, lineHeight = 17.sp, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 4.dp))
+            }
+            Spacer(Modifier.size(14.dp))
+            Tombol("Selesai", Modifier.fillMaxWidth(), onClick = Kerja::tutup)
+            return@Panel
+        }
+        Label("${a.file.size} file dipilih")
+        Spacer(Modifier.size(8.dp))
+        a.file.forEachIndexed { i, (nama, _) ->
+            Text("${i + 1}. $nama", fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                color = if (i < a.ke) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.padding(vertical = 2.dp))
+        }
+        Spacer(Modifier.size(14.dp))
+        BarisBahasa(vm, terdeteksi = null)
+        Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Dwibahasa", fontSize = 14.sp)
+                Text("Untuk TXT dan PDF", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Switch(vm.dwibahasa, vm::aturDwibahasa, enabled = !k.berjalan)
+        }
+        if (a.file.any { it.first.endsWith(".pdf", true) }) {
+            PilihFormat(listOf(Jenis.PDF, Jenis.DOCX), vm.format ?: Jenis.PDF, !k.berjalan, vm::aturFormat)
+            Text("Pilihan ini untuk file PDF.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Spacer(Modifier.size(14.dp))
+        if (k.membuka) Row(verticalAlignment = Alignment.CenterVertically) {
+            CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+            Spacer(Modifier.width(10.dp))
+            Text("Membuka file ${a.ke + 1} dari ${a.file.size}…", fontSize = 14.sp)
+        } else Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Tombol(if (a.ke > 0) "Lanjutkan" else "Terjemahkan semua", Modifier.weight(1f), onClick = vm::mulaiDokumen)
+            OutlinedButton(onClick = Kerja::tutup, shape = RoundedCornerShape(12.dp), modifier = Modifier.height(48.dp)) { Text("Batal") }
+        }
+    }
+}
+
+@Composable
+private fun BannerAntrean(a: Antrean) {
+    Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
+        Text("File ${minOf(a.ke + 1, a.file.size)} dari ${a.file.size} · ${a.berhasil} selesai" +
+            (if (a.gagal.isNotEmpty()) " · ${a.gagal.size} gagal" else ""),
+            fontSize = 13.sp, color = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.padding(12.dp))
+    }
+}
+
+@Composable
+private fun ItemRiwayat(e: EntriRiwayat, onBuka: () -> Unit, onHapus: () -> Unit) {
+    Panel(Modifier.clickable(onClick = onBuka), padding = PaddingValues(start = 14.dp, top = 10.dp, bottom = 10.dp, end = 4.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(e.nama, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                val arah = if (e.dari != null && e.ke != null) "${DaftarBahasa.nama(e.dari)} → ${DaftarBahasa.nama(e.ke)}" else "Belum diterjemahkan"
+                Text("$arah · " + (if (e.tuntas) "selesai" else "${e.persen}%") + " · " +
+                    android.text.format.DateFormat.format("d MMM HH:mm", e.waktu),
+                    fontSize = 12.sp, color = if (e.tuntas) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.secondary)
+            }
+            TextButton(onClick = onHapus) { Text("Hapus", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp) }
+        }
+    }
+}
+
+private fun ukuran(b: Long): String = when {
+    b >= 1024L * 1024 -> "%.1f MB".format(b / 1048576.0)
+    else -> "${(b / 1024).coerceAtLeast(1)} KB"
 }

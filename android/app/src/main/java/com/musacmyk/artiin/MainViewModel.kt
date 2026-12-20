@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.musacmyk.artiin.dokumen.Jenis
 import com.musacmyk.artiin.dokumen.OpsiSimpan
 import com.musacmyk.artiin.kerja.Kerja
 import com.musacmyk.artiin.kerja.Mesin
@@ -82,9 +83,22 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         Kerja.buka(getApplication(), uri)
     }
 
-    fun mulaiDokumen() = Kerja.mulai(getApplication(), dari, ke, OpsiSimpan(dwibahasa))
+    fun bukaBanyak(uris: List<Uri>) {
+        tab = Tab.DOKUMEN
+        Kerja.bukaBanyak(getApplication(), uris)
+    }
 
-    fun simpanDokumen() = Kerja.simpan(getApplication(), OpsiSimpan(dwibahasa))
+    /** Output format for documents that offer a choice (PDF → PDF or Word). */
+    var format by mutableStateOf(prefs.getString("format", null)?.let { runCatching { Jenis.valueOf(it) }.getOrNull() })
+        private set
+
+    fun aturFormat(j: Jenis) { format = j; prefs.edit().putString("format", j.name).apply() }
+
+    private fun opsi() = OpsiSimpan(dwibahasa, format)
+
+    fun mulaiDokumen() = Kerja.mulai(getApplication(), dari, ke, opsi())
+
+    fun simpanDokumen() = Kerja.simpan(getApplication(), opsi())
 
     // ------------------------------------------------------------ text
     fun terimaTeks(teks: String) {
@@ -113,7 +127,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                         else "Paket bahasa ${DaftarBahasa.nama(k)} belum diunduh."
                     )
                 }
-                teksHasil = Mesin.aktif.terjemahkan(masuk, sumber, ke)
+                teksHasil = Mesin.terjemahkan(masuk, sumber, ke)
                 Standar.recordSuccess()
             } catch (e: GalatTerjemah) {
                 teksGalat = e.message

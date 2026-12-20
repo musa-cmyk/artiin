@@ -20,6 +20,8 @@ data class Segmen(val id: Int, val asli: String, val halaman: Int = 0)
 data class OpsiSimpan(
     /** Original paragraph above each translation (TXT and PDF). */
     val dwibahasa: Boolean = false,
+    /** Output format when the document offers more than one (PDF → PDF or Word); null = same as the source. */
+    val format: Jenis? = null,
 )
 
 /**
@@ -34,6 +36,9 @@ interface DokumenTerjemah {
     /** A short note about how the result will look, shown before translating. */
     val catatan: String?
     val bisaDwibahasa: Boolean get() = false
+    /** Formats the result can be saved as; the first is the default. */
+    val formatHasil: List<Jenis> get() = listOf(jenis)
+    fun formatUntuk(opsi: OpsiSimpan): Jenis = opsi.format?.takeIf { it in formatHasil } ?: formatHasil.first()
     fun tulis(out: OutputStream, terjemahan: Map<Int, String>, ke: String, opsi: OpsiSimpan)
 }
 
@@ -56,10 +61,11 @@ object PembukaDokumen {
         return Jenis.entries.firstOrNull { it.mime == mime }
     }
 
-    fun buka(context: Context, uri: Uri): DokumenTerjemah {
+    /** Reads the file the user picked or shared: its display name and its bytes. */
+    fun baca(context: Context, uri: Uri): Pair<String, ByteArray> {
         val nama = namaFile(context, uri)
         if (nama.endsWith(".doc", true)) throw GalatDokumen("File .doc lama belum didukung. Simpan ulang sebagai .docx dari Word/WPS.")
-        val jenis = jenisDari(nama, context.contentResolver.getType(uri))
+        jenisDari(nama, context.contentResolver.getType(uri))
             ?: throw GalatDokumen("Format \"$nama\" belum didukung. Pilih file PDF, DOCX, EPUB, atau TXT.")
         val bytes = context.contentResolver.openInputStream(uri)?.use { input ->
             val buf = java.io.ByteArrayOutputStream()
@@ -74,6 +80,12 @@ object PembukaDokumen {
             }
             buf.toByteArray()
         } ?: throw GalatDokumen("File tidak bisa dibuka.")
+        return nama to bytes
+    }
+
+    /** Builds the document from bytes (a picked file, or the copy kept in Riwayat). */
+    fun dariBytes(nama: String, bytes: ByteArray, mime: String? = null): DokumenTerjemah {
+        val jenis = jenisDari(nama, mime) ?: throw GalatDokumen("Format \"$nama\" belum didukung.")
         val dok = when (jenis) {
             Jenis.TXT -> DokumenTxt(nama, bytes)
             Jenis.DOCX -> DokumenDocx(nama, bytes)

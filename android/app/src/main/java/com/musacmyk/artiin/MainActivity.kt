@@ -52,6 +52,8 @@ class MainActivity : ComponentActivity() {
                 if (file != null) vm.bukaDokumen(file)
                 else intent.getStringExtra(Intent.EXTRA_TEXT)?.let(vm::terimaTeks)
             }
+            Intent.ACTION_SEND_MULTIPLE -> IntentCompat.getParcelableArrayListExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
+                ?.takeIf { it.isNotEmpty() }?.let { vm.bukaBanyak(it) }
             Intent.ACTION_VIEW -> intent.data?.let(vm::bukaDokumen)
         }
     }

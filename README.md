@@ -16,6 +16,10 @@ Aplikasi Android (8.0 ke atas). Tidak dirilis di Play Store: unduh APK dari [Rel
 | Pratinjau berdampingan | Asli dan terjemahan per paragraf, ketuk untuk mengoreksi, lalu simpan ulang |
 | Dwibahasa | Teks asli di atas setiap terjemahan (TXT dan PDF) |
 | Berjalan di latar | Dokumen panjang tetap diproses saat aplikasi ditutup, dengan notifikasi progres; bisa dihentikan lalu dilanjutkan |
+| Riwayat & progres tersimpan | Setiap dokumen disimpan di HP beserta progresnya; kalau aplikasi tertutup di tengah jalan, tinggal buka dari Riwayat lalu Lanjutkan |
+| Banyak file sekaligus | Pilih beberapa file, diterjemahkan berurutan dengan bahasa yang sama |
+| Glosarium | Istilah yang tidak diterjemahkan (nama, istilah agama) atau selalu diterjemahkan dengan kata tertentu |
+| PDF → Word | Hasil terjemahan PDF bisa disimpan sebagai PDF atau DOCX yang bisa diedit |
 | Terjemah teks | Ketik/tempel teks, atau Bagikan → Artiin dari aplikasi lain |
 | Bagikan / Buka dengan | Kirim file dari pengelola file atau WhatsApp langsung ke Artiin |
 

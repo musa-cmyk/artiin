@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.sp
 import com.musacmyk.artiin.MainViewModel
 import com.musacmyk.artiin.lang.Bahasa
 import com.musacmyk.artiin.lang.PaketBahasa
+import com.musacmyk.artiin.terjemah.Glosarium
 
 /** Kelola Bahasa: the user picks which language packs live on the phone. */
 @Composable
@@ -42,6 +43,8 @@ fun BahasaTab(vm: MainViewModel, pad: PaddingValues) {
     val paket by PaketBahasa.state.collectAsState()
     var cari by remember { mutableStateOf("") }
     var hapus by remember { mutableStateOf<Bahasa?>(null) }
+    var glosarium by remember { mutableStateOf(false) }
+    val jumlahIstilah by Glosarium.daftar.collectAsState()
     val daftar = urutkan(paket, cari)
     LazyColumn(
         Modifier.fillMaxSize(),
@@ -63,6 +66,17 @@ fun BahasaTab(vm: MainViewModel, pad: PaddingValues) {
                         Text("Hemat kuota data seluler", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     Switch(vm.wifiSaja, vm::aturWifiSaja)
+                }
+            }
+            Spacer(Modifier.size(12.dp))
+            Panel(padding = PaddingValues(start = 18.dp, top = 12.dp, bottom = 12.dp, end = 8.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Glosarium", fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                        Text(if (jumlahIstilah.isEmpty()) "Atur istilah yang tidak boleh diterjemahkan bebas"
+                            else "${jumlahIstilah.size} istilah", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    TextButton(onClick = { glosarium = true }) { Text("Atur") }
                 }
             }
             Spacer(Modifier.size(14.dp))
@@ -105,6 +119,7 @@ fun BahasaTab(vm: MainViewModel, pad: PaddingValues) {
             }
         }
     }
+    if (glosarium) LembarGlosarium(vm.ke, onTutup = { glosarium = false })
     hapus?.let { b ->
         AlertDialog(
             onDismissRequest = { hapus = null },
