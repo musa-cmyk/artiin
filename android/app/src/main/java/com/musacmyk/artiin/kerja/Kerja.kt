@@ -171,7 +171,7 @@ object Kerja {
                 _state.update { it.copy(berjalan = false) }
                 return@launch
             }
-            var a = antrean
+            var a: Antrean = antrean
             // A file that stopped half-way (missing pack, "Berhenti") is continued, not reopened.
             var lanjutkanYangTerbuka = _state.value.dok != null
             for (i in antrean.ke until antrean.file.size) {
