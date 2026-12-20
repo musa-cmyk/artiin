@@ -21,6 +21,9 @@ Aplikasi Android (8.0 ke atas). Tidak dirilis di Play Store: unduh APK dari [Rel
 | Glosarium | Istilah yang tidak diterjemahkan (nama, istilah agama) atau selalu diterjemahkan dengan kata tertentu |
 | PDF → Word | Hasil terjemahan PDF bisa disimpan sebagai PDF atau DOCX yang bisa diedit |
 | **Komik & gambar** (Fase 2) | Halaman komik, manga, webtoon, foto, CBZ, atau PDF hasil scan: teks di balon dibaca, diterjemahkan, lalu ditulis kembali di tempatnya. Bisa diperbaiki per balon, dan disimpan sebagai gambar, CBZ, atau PDF |
+| **Buka dari link** | Tempel/bagikan link file (PDF, Word, EPUB, gambar, CBZ), termasuk link Google Drive/Docs dan Dropbox yang dibagikan untuk umum |
+| **Tab Web** | Browser di dalam Artiin: terjemahkan teks halaman web di tempat, atau gambar komik/webtoon online yang sedang tampil. Tombol Asli untuk membandingkan, dan hasilnya bisa dibuka di tab Komik untuk disimpan |
+| **Terjemah layar** | Tombol mengambang A文 di atas aplikasi lain: ketuk untuk menerjemahkan layar saat itu (butuh izin tampil di atas aplikasi lain dan izin rekam layar) |
 | Terjemah teks | Ketik/tempel teks, atau Bagikan → Artiin dari aplikasi lain |
 | Bagikan / Buka dengan | Kirim file dari pengelola file atau WhatsApp langsung ke Artiin |
 
@@ -43,12 +46,12 @@ Hasil disimpan sebagai **file baru** di `Download/Artiin/` dengan nama `judul (B
 ## Rencana
 
 1. **Fase 1 (selesai):** Kelola Bahasa, terjemah dokumen, terjemah teks, riwayat, glosarium, banyak file, PDF → Word.
-2. **Fase 2 (versi awal):** terjemah komik dan gambar. Berikutnya: riwayat untuk komik, terjemah layar (tombol mengambang).
+2. **Fase 2:** terjemah komik dan gambar, link online, tab Web, terjemah layar. Berikutnya: riwayat untuk komik.
 3. **Fase 3:** suara: ucapan ke teks, teks ke suara, percakapan live dengan mikrofon.
 
 ## Privasi
 
-Penerjemahan berjalan di HP. Isi dokumen dan teks tidak dikirim ke mana pun. Internet hanya dipakai untuk mengunduh paket bahasa (server Google) dan memeriksa pembaruan aplikasi (`meta/info.json` dan GitHub Releases di repo ini). Pustaka ML Kit dapat mengirim statistik teknis anonim ke Google, tanpa isi teks.
+Penerjemahan berjalan di HP. Isi dokumen dan teks tidak dikirim ke mana pun. Terjemah layar hanya menangkap layar saat tombol A文 diketuk, dan tangkapan itu tidak disimpan. Internet hanya dipakai untuk mengunduh paket bahasa (server Google) dan memeriksa pembaruan aplikasi (`meta/info.json` dan GitHub Releases di repo ini). Pustaka ML Kit dapat mengirim statistik teknis anonim ke Google, tanpa isi teks.
 
 ## Pengumuman di lonceng notifikasi
 
