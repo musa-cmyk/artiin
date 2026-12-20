@@ -55,7 +55,11 @@ class MesinOffline : MesinTerjemah {
         // ML Kit works best on sentence-sized input and may cut very long input, so long
         // paragraphs are translated sentence by sentence.
         val hasil = if (inti.length <= BATAS) terjemahSatu(t, inti)
-        else potong(inti, dari).joinToString(if (tanpaSpasi(ke)) "" else " ") { terjemahSatu(t, it) }
+        else {
+            val bagian = ArrayList<String>()
+            for (kalimat in potong(inti, dari)) bagian += terjemahSatu(t, kalimat)
+            bagian.joinToString(if (tanpaSpasi(ke)) "" else " ")
+        }
         return lead + hasil + trail
     }
 
