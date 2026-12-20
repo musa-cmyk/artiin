@@ -40,11 +40,11 @@ object StandarConfig {
     const val NUDGE_LATER_DAYS = 30
     const val NUDGE_TITLE = "Sudah $NUDGE_AFTER terjemahan berhasil 🎉"
 
-    const val DESCRIPTION = "Penerjemah dokumen dan teks yang bekerja offline. Gratis, tanpa iklan, open source."
+    const val DESCRIPTION = "Penerjemah dokumen, komik, gambar, dan teks yang bekerja offline. Gratis, tanpa iklan, open source."
     const val PRIVACY_NOTE = "Penerjemahan berjalan di HP Anda. Isi dokumen dan teks tidak dikirim ke mana pun. " +
         "Internet hanya dipakai untuk mengunduh paket bahasa (dari server Google) dan memeriksa pembaruan (dari GitHub). " +
         "Pustaka ML Kit dari Google dapat mengirim statistik teknis anonim, tanpa isi teks Anda."
-    const val THIRD_PARTY = "Komponen pihak ketiga: Google ML Kit Translation & Language ID (ketentuan ML Kit, " +
+    const val THIRD_PARTY = "Komponen pihak ketiga: Google ML Kit Translation, Language ID & Text Recognition (ketentuan ML Kit, " +
         "dipakai dengan izin tambahan di NOTICE), PdfBox-Android (Apache-2.0), jsoup (MIT), " +
         "Jetpack Compose & AndroidX (Apache-2.0), Kotlin Coroutines (Apache-2.0)."
 }

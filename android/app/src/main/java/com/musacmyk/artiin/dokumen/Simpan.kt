@@ -12,30 +12,33 @@ import androidx.core.content.FileProvider
 import java.io.File
 import java.io.OutputStream
 
-data class HasilSimpan(val uri: Uri, val nama: String, val mime: String) {
+data class HasilSimpan(val uri: Uri, val nama: String, val mime: String, val subfolder: String? = null) {
     /** Where the user can find it, in plain words. */
-    val lokasi get() = "Download/${Simpan.FOLDER}/$nama"
+    val lokasi get() = "Download/${Simpan.FOLDER}/" + (subfolder?.let { "$it/" } ?: "") + nama
 }
 
 /** Results go to Download/Artiin as new files; the original document is never changed. */
 object Simpan {
     const val FOLDER = "Artiin"
 
-    fun namaHasil(asli: String, bahasa: String, jenis: Jenis): String {
-        val dasar = asli.substringBeforeLast('.').ifBlank { "dokumen" }.replace(Regex("[\\\\/:*?\"<>|]"), "_").take(80)
-        return "$dasar ($bahasa).${jenis.ekstensi}"
-    }
+    fun namaHasil(asli: String, bahasa: String, jenis: Jenis): String = namaHasil(asli, bahasa, jenis.ekstensi)
+
+    fun namaHasil(asli: String, bahasa: String, ekstensi: String): String = "${aman(asli.substringBeforeLast('.'))} ($bahasa).$ekstensi"
+
+    /** File-system safe name. */
+    fun aman(nama: String) = nama.ifBlank { "dokumen" }.replace(Regex("[\\\\/:*?\"<>|]"), "_").take(80)
 
     /** Android 8–9 need the storage permission for this; newer versions don't. */
     val perluIzin get() = Build.VERSION.SDK_INT < Build.VERSION_CODES.Q
 
-    fun simpan(context: Context, nama: String, mime: String, tulis: (OutputStream) -> Unit): HasilSimpan {
+    fun simpan(context: Context, nama: String, mime: String, tulis: (OutputStream) -> Unit, subfolder: String? = null): HasilSimpan {
+        val relatif = FOLDER + (subfolder?.let { "/" + aman(it) } ?: "")
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             val resolver = context.contentResolver
             val values = ContentValues().apply {
                 put(MediaStore.MediaColumns.DISPLAY_NAME, nama)
                 put(MediaStore.MediaColumns.MIME_TYPE, mime)
-                put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/" + FOLDER)
+                put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/" + relatif)
                 put(MediaStore.MediaColumns.IS_PENDING, 1)
             }
             val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
@@ -53,10 +56,10 @@ object Simpan {
                     if (c.moveToFirst()) c.getString(0) else null
                 }
             }.getOrNull() ?: nama
-            return HasilSimpan(uri, akhir, mime)
+            return HasilSimpan(uri, akhir, mime, subfolder?.let(::aman))
         }
         @Suppress("DEPRECATION")
-        val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), FOLDER).apply { mkdirs() }
+        val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), relatif).apply { mkdirs() }
         var f = File(dir, nama)
         var i = 1
         while (f.exists()) f = File(dir, nama.substringBeforeLast('.') + " ($i)." + nama.substringAfterLast('.')).also { i++ }
@@ -67,13 +70,21 @@ object Simpan {
             throw e
         }
         MediaScannerConnection.scanFile(context, arrayOf(f.absolutePath), arrayOf(mime), null)
-        return HasilSimpan(FileProvider.getUriForFile(context, context.packageName + ".files", f), f.name, mime)
+        return HasilSimpan(FileProvider.getUriForFile(context, context.packageName + ".files", f), f.name, mime, subfolder?.let(::aman))
     }
 
     fun buka(context: Context, h: HasilSimpan): Boolean = runCatching {
         context.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(h.uri, h.mime)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK))
     }.isSuccess
+
+    fun bagikanBanyak(context: Context, hasil: List<HasilSimpan>) {
+        if (hasil.size == 1) return bagikan(context, hasil.first())
+        val send = Intent(Intent.ACTION_SEND_MULTIPLE).setType(hasil.first().mime)
+            .putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(hasil.map { it.uri }))
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        runCatching { context.startActivity(Intent.createChooser(send, "Bagikan hasil").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+    }
 
     fun bagikan(context: Context, h: HasilSimpan) {
         val send = Intent(Intent.ACTION_SEND).setType(h.mime).putExtra(Intent.EXTRA_STREAM, h.uri)

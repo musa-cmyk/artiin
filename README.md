@@ -6,7 +6,7 @@ Dibuat oleh **musa-cmyk · Ruang Digital** · [☕ Dukung pengembangan](https://
 
 Aplikasi Android (8.0 ke atas). Tidak dirilis di Play Store: unduh APK dari [Releases](../../releases/latest).
 
-## Fitur (Fase 1)
+## Fitur
 
 | | |
 |---|---|
@@ -20,6 +20,7 @@ Aplikasi Android (8.0 ke atas). Tidak dirilis di Play Store: unduh APK dari [Rel
 | Banyak file sekaligus | Pilih beberapa file, diterjemahkan berurutan dengan bahasa yang sama |
 | Glosarium | Istilah yang tidak diterjemahkan (nama, istilah agama) atau selalu diterjemahkan dengan kata tertentu |
 | PDF → Word | Hasil terjemahan PDF bisa disimpan sebagai PDF atau DOCX yang bisa diedit |
+| **Komik & gambar** (Fase 2) | Halaman komik, manga, webtoon, foto, CBZ, atau PDF hasil scan: teks di balon dibaca, diterjemahkan, lalu ditulis kembali di tempatnya. Bisa diperbaiki per balon, dan disimpan sebagai gambar, CBZ, atau PDF |
 | Terjemah teks | Ketik/tempel teks, atau Bagikan → Artiin dari aplikasi lain |
 | Bagikan / Buka dengan | Kirim file dari pengelola file atau WhatsApp langsung ke Artiin |
 
@@ -31,6 +32,7 @@ Hasil disimpan sebagai **file baru** di `Download/Artiin/` dengan nama `judul (B
 - **EPUB**: bab, gambar, dan daftar isi tetap. Huruf tebal/miring di tengah paragraf menjadi teks biasa.
 - **PDF**: teks dibaca per halaman, lalu disusun ulang menjadi PDF A4 baru. Gambar dan tata letak kolom tidak ikut. PDF hasil scan (gambar) belum bisa dibaca; itu bagian Fase 2.
 - **TXT**: paragraf dan baris kosong tetap.
+- **Komik/gambar**: teks dibaca dengan ML Kit Text Recognition (lewat Google Play Services; model diunduh sekali saat pertama dipakai). Huruf yang bisa dibaca: Latin, Jepang, Korea, Mandarin, Devanagari. Teks Arab, Thai, Kiril, dll. di gambar belum bisa dibaca. Balon berlatar polos ditutup dengan warna balonnya; teks di atas gambar rumit diberi label lembut.
 
 ### Keterbatasan mesin offline
 
@@ -40,8 +42,8 @@ Hasil disimpan sebagai **file baru** di `Download/Artiin/` dengan nama `judul (B
 
 ## Rencana
 
-1. **Fase 1 (ini):** Kelola Bahasa, terjemah dokumen, terjemah teks.
-2. **Fase 2:** terjemah komik dan gambar (deteksi balon kata, baca teks dari gambar, tulis ulang terjemahan; PDF hasil scan).
+1. **Fase 1 (selesai):** Kelola Bahasa, terjemah dokumen, terjemah teks, riwayat, glosarium, banyak file, PDF → Word.
+2. **Fase 2 (versi awal):** terjemah komik dan gambar. Berikutnya: riwayat untuk komik, terjemah layar (tombol mengambang).
 3. **Fase 3:** suara: ucapan ke teks, teks ke suara, percakapan live dengan mikrofon.
 
 ## Privasi
@@ -75,7 +77,7 @@ Komponen pihak ketiga:
 
 | Komponen | Lisensi |
 |---|---|
-| Google ML Kit Translation, Language ID | Ketentuan ML Kit (bukan open source; lihat izin tambahan di NOTICE) |
+| Google ML Kit Translation, Language ID, Text Recognition | Ketentuan ML Kit (bukan open source; lihat izin tambahan di NOTICE) |
 | PdfBox-Android | Apache-2.0 |
 | jsoup | MIT |
 | Jetpack Compose, AndroidX, Kotlin Coroutines | Apache-2.0 |

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Create
+import androidx.compose.material.icons.filled.Face
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.DropdownMenu
@@ -36,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import com.musacmyk.artiin.MainViewModel
 import com.musacmyk.artiin.Tab
 import com.musacmyk.artiin.kerja.Kerja
+import com.musacmyk.artiin.komik.KerjaKomik
 import com.musacmyk.artiin.standar.Diagnostik
 import com.musacmyk.artiin.standar.Standar
 import com.musacmyk.artiin.standar.ui.AboutDialog
@@ -61,6 +63,7 @@ fun ArtiinUi(vm: MainViewModel) {
     val std by Standar.state.collectAsState()
     val crashed by Diagnostik.crashed.collectAsState()
     val kerja by Kerja.state.collectAsState()
+    val komik by KerjaKomik.state.collectAsState()
     var notif by remember { mutableStateOf(false) }
     var dukung by remember { mutableStateOf(false) }
     var tentang by remember { mutableStateOf(false) }
@@ -78,6 +81,7 @@ fun ArtiinUi(vm: MainViewModel) {
         bottomBar = {
             NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 0.dp) {
                 ItemTab(vm, Tab.DOKUMEN, "Dokumen" + if (kerja.berjalan) " · ${kerja.persen}%" else "", Icons.AutoMirrored.Filled.List)
+                ItemTab(vm, Tab.KOMIK, "Komik" + if (komik.berjalan) " · ${komik.persen}%" else "", Icons.Filled.Face)
                 ItemTab(vm, Tab.TEKS, "Teks", Icons.Filled.Create)
                 ItemTab(vm, Tab.BAHASA, "Bahasa", Icons.Filled.Settings)
             }
@@ -85,6 +89,7 @@ fun ArtiinUi(vm: MainViewModel) {
     ) { pad ->
         when (vm.tab) {
             Tab.DOKUMEN -> DokumenTab(vm, pad)
+            Tab.KOMIK -> KomikTab(vm, pad)
             Tab.TEKS -> TeksTab(vm, pad)
             Tab.BAHASA -> BahasaTab(vm, pad)
         }

@@ -11,6 +11,7 @@ import androidx.lifecycle.viewModelScope
 import com.musacmyk.artiin.dokumen.Jenis
 import com.musacmyk.artiin.dokumen.OpsiSimpan
 import com.musacmyk.artiin.kerja.Kerja
+import com.musacmyk.artiin.komik.KerjaKomik
 import com.musacmyk.artiin.kerja.Mesin
 import com.musacmyk.artiin.lang.DaftarBahasa
 import com.musacmyk.artiin.lang.PaketBahasa
@@ -21,7 +22,7 @@ import com.musacmyk.artiin.terjemah.GalatTerjemah
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
-enum class Tab { DOKUMEN, TEKS, BAHASA }
+enum class Tab { DOKUMEN, KOMIK, TEKS, BAHASA }
 
 class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val prefs = app.getSharedPreferences("artiin", Context.MODE_PRIVATE)
@@ -64,7 +65,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Swapping needs a known source; with auto-detect the last detected language is used. */
     fun tukar() {
-        val asal = dari ?: teksTerdeteksi ?: Kerja.state.value.dari ?: return
+        val asal = dari ?: teksTerdeteksi ?: Kerja.state.value.dari ?: KerjaKomik.state.value.dari ?: return
         val lamaKe = ke
         pilihKe(asal)
         pilihDari(lamaKe)
@@ -99,6 +100,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun mulaiDokumen() = Kerja.mulai(getApplication(), dari, ke, opsi())
 
     fun simpanDokumen() = Kerja.simpan(getApplication(), opsi())
+
+    // ------------------------------------------------------------ comics & pictures
+    fun bukaKomik(uris: List<Uri>) {
+        tab = Tab.KOMIK
+        KerjaKomik.buka(getApplication(), uris)
+    }
+
+    fun mulaiKomik() = KerjaKomik.mulai(getApplication(), dari, ke, KerjaKomik.state.value.format)
 
     // ------------------------------------------------------------ text
     fun terimaTeks(teks: String) {

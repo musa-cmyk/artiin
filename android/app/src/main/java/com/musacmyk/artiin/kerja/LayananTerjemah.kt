@@ -18,11 +18,24 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import com.musacmyk.artiin.komik.KerjaKomik
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /** Keeps a long translation running when the app is in the background, with a progress notification. */
+/** What the notification shows, from whichever job (document or comic) is running. */
+private data class Progres(val jalan: Boolean, val judul: String, val selesai: Int, val total: Int, val tuntas: Boolean, val satuan: String) {
+    val persen get() = if (total == 0) 0 else selesai * 100 / total
+}
+
+private fun progresSekarang(d: StatusKerja, k: com.musacmyk.artiin.komik.StatusKomik): Progres = when {
+    k.berjalan -> Progres(true, k.sumber?.nama ?: "komik", k.selesai, k.total, k.tuntas, "halaman")
+    d.berjalan -> Progres(true, d.dok?.nama ?: "dokumen", d.selesai, d.total, d.tuntas, "bagian")
+    k.tuntas && k.hasil.isNotEmpty() && k.sumber != null -> Progres(false, k.sumber.nama, k.selesai, k.total, true, "halaman")
+    else -> Progres(false, d.dok?.nama ?: "", d.selesai, d.total, d.tuntas, "bagian")
+}
+
 class LayananTerjemah : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var wake: PowerManager.WakeLock? = null
@@ -37,30 +50,29 @@ class LayananTerjemah : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (intent?.action == AKSI_BERHENTI) Kerja.berhenti()
+        if (intent?.action == AKSI_BERHENTI) { Kerja.berhenti(); KerjaKomik.berhenti() }
         val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC else 0
-        ServiceCompat.startForeground(this, ID, notif(Kerja.state.value), type)
+        ServiceCompat.startForeground(this, ID, notif(progresSekarang(Kerja.state.value, KerjaKomik.state.value)), type)
         if (wake == null) {
             wake = getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "artiin:terjemah")
                 .apply { acquire(3 * 3600_000L) }
             scope.launch {
-                Kerja.state.map { Triple(it.berjalan, it.selesai, it.total) }.distinctUntilChanged().collect { (jalan, _, _) ->
-                    val s = Kerja.state.value
+                combine(Kerja.state, KerjaKomik.state, ::progresSekarang).distinctUntilChanged().collect { p ->
                     val nm = getSystemService(NotificationManager::class.java)
-                    if (jalan) nm.notify(ID, notif(s)) else selesai(s)
+                    if (p.jalan) nm.notify(ID, notif(p)) else selesai(p)
                 }
             }
         }
         return START_NOT_STICKY
     }
 
-    private fun selesai(s: StatusKerja) {
+    private fun selesai(s: Progres) {
         val nm = getSystemService(NotificationManager::class.java)
-        if (s.tuntas && s.dok != null) {
+        if (s.tuntas && s.judul.isNotBlank()) {
             nm.notify(ID_SELESAI, NotificationCompat.Builder(this, KANAL_SELESAI)
                 .setSmallIcon(R.drawable.ic_launcher_foreground)
                 .setContentTitle("Terjemahan selesai")
-                .setContentText(s.dok.nama)
+                .setContentText(s.judul)
                 .setContentIntent(bukaApp())
                 .setAutoCancel(true).build())
         }
@@ -68,13 +80,13 @@ class LayananTerjemah : Service() {
         stopSelf()
     }
 
-    private fun notif(s: StatusKerja): Notification {
+    private fun notif(s: Progres): Notification {
         val berhenti = PendingIntent.getService(this, 1, Intent(this, LayananTerjemah::class.java).setAction(AKSI_BERHENTI),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         return NotificationCompat.Builder(this, KANAL)
             .setSmallIcon(R.drawable.ic_launcher_foreground)
-            .setContentTitle("Menerjemahkan ${s.dok?.nama ?: "dokumen"}")
-            .setContentText("${s.selesai} dari ${s.total} bagian · ${s.persen}%")
+            .setContentTitle("Menerjemahkan ${s.judul}")
+            .setContentText("${s.selesai} dari ${s.total} ${s.satuan} · ${s.persen}%")
             .setProgress(maxOf(s.total, 1), s.selesai, s.total == 0)
             .setOngoing(true).setOnlyAlertOnce(true)
             .setContentIntent(bukaApp())

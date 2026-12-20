@@ -49,12 +49,20 @@ class MainActivity : ComponentActivity() {
         when (intent?.action) {
             Intent.ACTION_SEND -> {
                 val file = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
-                if (file != null) vm.bukaDokumen(file)
+                if (file != null && gambar(intent, file)) vm.bukaKomik(listOf(file))
+                else if (file != null) vm.bukaDokumen(file)
                 else intent.getStringExtra(Intent.EXTRA_TEXT)?.let(vm::terimaTeks)
             }
             Intent.ACTION_SEND_MULTIPLE -> IntentCompat.getParcelableArrayListExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
-                ?.takeIf { it.isNotEmpty() }?.let { vm.bukaBanyak(it) }
-            Intent.ACTION_VIEW -> intent.data?.let(vm::bukaDokumen)
+                ?.takeIf { it.isNotEmpty() }?.let { list -> if (gambar(intent, list.first())) vm.bukaKomik(list) else vm.bukaBanyak(list) }
+            Intent.ACTION_VIEW -> intent.data?.let { uri -> if (gambar(intent, uri)) vm.bukaKomik(listOf(uri)) else vm.bukaDokumen(uri) }
         }
+    }
+
+    /** Pictures and comic archives go to the Komik tab. */
+    private fun gambar(intent: Intent, uri: Uri): Boolean {
+        val mime = intent.type ?: contentResolver.getType(uri) ?: ""
+        val nama = com.musacmyk.artiin.dokumen.PembukaDokumen.namaFile(this, uri).lowercase()
+        return mime.startsWith("image/") || mime.contains("comicbook") || nama.endsWith(".cbz")
     }
 }

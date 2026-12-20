@@ -93,8 +93,8 @@ object PembukaDokumen {
             Jenis.PDF -> DokumenPdf(nama, bytes)
         }
         if (dok.segmen.isEmpty()) throw GalatDokumen(
-            if (jenis == Jenis.PDF) "Tidak ada teks yang bisa dibaca di PDF ini. Kemungkinan PDF hasil scan (berupa gambar); " +
-                "membaca teks dari gambar akan hadir di versi berikutnya."
+            if (jenis == Jenis.PDF) "Tidak ada teks yang bisa dibaca di PDF ini. Kemungkinan PDF hasil scan (berupa gambar): " +
+                "buka lewat tab Komik, yang membaca teks dari gambar."
             else "Tidak ada teks yang bisa diterjemahkan di file ini."
         )
         return dok

@@ -31,7 +31,7 @@ application's About screen (its Appropriate Legal Notices).
 ------------------------------------------------------------------------------------------
 IZIN TAMBAHAN: GOOGLE ML KIT (GPL-3.0 PASAL 7)
 ------------------------------------------------------------------------------------------
-Artiin memakai pustaka Google ML Kit (Translation dan Language Identification) untuk
+Artiin memakai pustaka Google ML Kit (Translation, Language Identification, dan Text Recognition) untuk
 penerjemahan offline. ML Kit bukan perangkat lunak bebas dan tunduk pada ketentuannya
 sendiri. Sebagai izin tambahan berdasarkan pasal 7 GPL-3.0, pemegang hak cipta Artiin
 mengizinkan Anda menggabungkan dan mendistribusikan program ini bersama pustaka Google
@@ -42,7 +42,7 @@ tambahan ini dari karya turunan Anda.
 ------------------------------------------------------------------------------------------
 ADDITIONAL PERMISSION: GOOGLE ML KIT (GPL-3.0 SECTION 7)
 ------------------------------------------------------------------------------------------
-Artiin uses the Google ML Kit libraries (Translation and Language Identification) for
+Artiin uses the Google ML Kit libraries (Translation, Language Identification and Text Recognition) for
 offline translation. ML Kit is not free software and is governed by its own terms. As
 an additional permission under section 7 of the GPL-3.0, the copyright holders of
 Artiin give you permission to combine and distribute this program with those Google
