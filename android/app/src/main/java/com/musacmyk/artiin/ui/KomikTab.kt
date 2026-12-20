@@ -120,6 +120,7 @@ fun KomikTab(vm: MainViewModel, pad: PaddingValues) {
                 }
             }
             k.galat?.let { g -> item { Pesan(g) } }
+            item { PanelLayar(vm) }
             item {
                 Surface(color = MaterialTheme.colorScheme.surfaceVariant, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
                     Text("Bisa membaca huruf Latin (Inggris, Indonesia, Spanyol, dll.), Jepang, Korea, Mandarin, dan Hindi. " +
