@@ -29,6 +29,9 @@ def wait(t, sec=60):
     while time.time() < end:
         n = find(t)
         if n: return n
+        # A slow emulator sometimes says its own launcher is not responding
+        macet = find("Wait")
+        if macet: shell(f"input tap {macet[1] + 20} {(macet[2] + macet[4]) // 2}")
         time.sleep(1)
     shot("gagal"); print([n[0] for n in nodes()]); sys.exit(f"tidak ditemukan: {t}")
 def tap(t, sec=60):
