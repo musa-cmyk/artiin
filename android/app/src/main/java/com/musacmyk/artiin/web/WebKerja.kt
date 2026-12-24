@@ -6,6 +6,8 @@ import android.content.MutableContextWrapper
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
+import android.os.Handler
+import android.os.Looper
 import android.webkit.CookieManager
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
@@ -79,6 +81,8 @@ object WebKerja {
     /** Read once on the main thread: WebView settings may not be touched from the download threads. */
     @Volatile private var agen = Unduhan.UA
     private var job: Job? = null
+    /** Not View.post: that waits until the tab is on screen again, and results would hang while another tab is open. */
+    private val utama = Handler(Looper.getMainLooper())
     private var sesi = 0
     private lateinit var dir: File
     private var ke = "id"
@@ -159,7 +163,7 @@ object WebKerja {
 
     private fun js(kode: String) {
         val w = web ?: return
-        w.post { w.evaluateJavascript(kode, null) }
+        utama.post { w.evaluateJavascript(kode, null) }
     }
 
     private fun siapkanJs(context: Context) {
@@ -215,7 +219,7 @@ object WebKerja {
     private fun tanya(fungsi: String, olah: suspend (String, Int) -> Unit) {
         val w = web ?: return
         val s0 = sesi
-        w.post {
+        utama.post {
             w.evaluateJavascript("__artiin.show('terjemahan'); __artiin.$fungsi();") { jawab ->
                 val json = runCatching { JSONTokener(jawab).nextValue() as? String }.getOrNull() ?: "[]"
                 if (s0 == sesi && _state.value.berjalan) job = scope.launch { olah(json, s0) }
