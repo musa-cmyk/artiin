@@ -2,6 +2,7 @@ package com.musacmyk.artiin
 
 import android.app.Application
 import com.musacmyk.artiin.kerja.Riwayat
+import com.musacmyk.artiin.komik.RiwayatKomik
 import com.musacmyk.artiin.lang.PaketBahasa
 import com.musacmyk.artiin.standar.Diagnostik
 import com.musacmyk.artiin.standar.Standar
@@ -16,6 +17,7 @@ class ArtiinApp : Application() {
         PDFBoxResourceLoader.init(this)
         PaketBahasa.muatUlang()
         Riwayat.init(this)
+        RiwayatKomik.init(this)
         Glosarium.init(this)
     }
 }

@@ -365,22 +365,29 @@ private fun BannerAntrean(a: Antrean) {
 }
 
 @Composable
-private fun ItemRiwayat(e: EntriRiwayat, onBuka: () -> Unit, onHapus: () -> Unit) {
+private fun ItemRiwayat(e: EntriRiwayat, onBuka: () -> Unit, onHapus: () -> Unit) =
+    BarisRiwayat(e.nama, e.dari, e.ke, e.tuntas, e.persen, e.waktu, onBuka, onHapus)
+
+/** One history entry (document or comic). */
+@Composable
+internal fun BarisRiwayat(
+    nama: String, dari: String?, ke: String?, tuntas: Boolean, persen: Int, waktu: Long, onBuka: () -> Unit, onHapus: () -> Unit,
+) {
     Panel(Modifier.clickable(onClick = onBuka), padding = PaddingValues(start = 14.dp, top = 10.dp, bottom = 10.dp, end = 4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(e.nama, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                val arah = if (e.dari != null && e.ke != null) "${DaftarBahasa.nama(e.dari)} → ${DaftarBahasa.nama(e.ke)}" else "Belum diterjemahkan"
-                Text("$arah · " + (if (e.tuntas) "selesai" else "${e.persen}%") + " · " +
-                    android.text.format.DateFormat.format("d MMM HH:mm", e.waktu),
-                    fontSize = 12.sp, color = if (e.tuntas) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.secondary)
+                Text(nama, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                val arah = if (dari != null && ke != null) "${DaftarBahasa.nama(dari)} → ${DaftarBahasa.nama(ke)}" else "Belum diterjemahkan"
+                Text("$arah · " + (if (tuntas) "selesai" else "$persen%") + " · " +
+                    android.text.format.DateFormat.format("d MMM HH:mm", waktu),
+                    fontSize = 12.sp, color = if (tuntas) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.secondary)
             }
             TextButton(onClick = onHapus) { Text("Hapus", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp) }
         }
     }
 }
 
-private fun ukuran(b: Long): String = when {
+internal fun ukuran(b: Long): String = when {
     b >= 1024L * 1024 -> "%.1f MB".format(b / 1048576.0)
     else -> "${(b / 1024).coerceAtLeast(1)} KB"
 }

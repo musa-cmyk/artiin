@@ -1,0 +1,238 @@
+package com.musacmyk.artiin
+
+import android.content.Context
+import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Typeface
+import android.net.Uri
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.Until
+import com.musacmyk.artiin.komik.KerjaKomik
+import com.musacmyk.artiin.komik.Kotak
+import com.musacmyk.artiin.komik.Ocr
+import com.musacmyk.artiin.komik.PenataTeks
+import com.musacmyk.artiin.komik.RiwayatKomik
+import com.musacmyk.artiin.lang.PaketBahasa
+import com.musacmyk.artiin.layar.LayananLayar
+import com.musacmyk.artiin.uji.UjiActivity
+import com.musacmyk.artiin.web.WebKerja
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.net.InetAddress
+import java.net.ServerSocket
+import kotlin.concurrent.thread
+
+@RunWith(AndroidJUnit4::class)
+class EmulatorTest {
+    private val ctx: Context = ApplicationProvider.getApplicationContext()
+    private val instr = InstrumentationRegistry.getInstrumentation()
+    private val hp = UiDevice.getInstance(instr)
+
+    @Before fun siap() {
+        hp.executeShellCommand("mkdir -p /sdcard/Download/uji")
+        ctx.getSharedPreferences("artiin", Context.MODE_PRIVATE).edit().remove("dari").putString("ke", "id").commit()
+    }
+
+    @After fun beres() {
+        ctx.stopService(Intent(ctx, LayananLayar::class.java))
+        hp.pressHome()
+    }
+
+    private fun potret(nama: String) = hp.executeShellCommand("screencap -p /sdcard/Download/uji/$nama.png")
+
+    private fun simpanGambar(b: Bitmap, nama: String) {
+        val f = File(ctx.getExternalFilesDir(null), "$nama.png").apply { outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) } }
+        hp.executeShellCommand("cp ${f.path} /sdcard/Download/uji/$nama.png")
+    }
+
+    private fun paket(vararg kode: String) = runBlocking {
+        PaketBahasa.muatUlang()
+        withTimeout(30_000) { PaketBahasa.state.first { it.dimuat } }
+        kode.forEach { PaketBahasa.unduh(it, wifiSaja = false) }
+        withTimeout(240_000) { PaketBahasa.state.first { s -> kode.all { it in s.terpasang } || s.gagal.isNotEmpty() } }
+        assertTrue("paket gagal: ${PaketBahasa.state.value.gagal}", kode.all { PaketBahasa.terpasang(it) })
+    }
+
+    private fun gambarTeks(vararg baris: String, ukuran: Float = 44f): Bitmap {
+        val b = Bitmap.createBitmap(1080, 160 + baris.size * 90, Bitmap.Config.ARGB_8888)
+        val c = Canvas(b).apply { drawColor(Color.WHITE) }
+        val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = ukuran; color = Color.BLACK }
+        baris.forEachIndexed { i, t -> c.drawText(t, 60f, 120f + i * 90f, p) }
+        return b
+    }
+
+    /** A manga-like bubble with columns from right to left. */
+    private fun gambarTegak(vararg kolom: String): Bitmap {
+        val b = Bitmap.createBitmap(1000, 900, Bitmap.Config.ARGB_8888)
+        val c = Canvas(b).apply { drawColor(Color.rgb(190, 190, 190)) }
+        val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
+        c.drawOval(250f, 80f, 750f, 820f, p)
+        p.color = Color.BLACK; p.textSize = 56f; p.typeface = Typeface.DEFAULT_BOLD
+        kolom.forEachIndexed { k, t -> t.forEachIndexed { i, h -> c.drawText(h.toString(), 560f - k * 78f, 250f + i * 62f, p) } }
+        return b
+    }
+
+    @Test fun a_deteksiOtomatisMembacaSemuaAksara() = runBlocking {
+        val jepang = Ocr.baca(gambarTeks("今日はとても良い天気ですね。", "公園で友達と遊びました。"), null)
+        assertEquals("ja", jepang.bahasa)
+        assertTrue(jepang.toString(), jepang.kotak.joinToString("") { it.asli }.contains("天気"))
+        val korea = Ocr.baca(gambarTeks("오늘은 날씨가 정말 좋아요.", "친구와 공원에서 놀았어요."), null)
+        assertEquals("ko", korea.bahasa)
+        val mandarin = Ocr.baca(gambarTeks("今天的天气非常好。", "我和朋友们在公园里玩。"), null)
+        assertEquals("zh", mandarin.bahasa)
+        val inggris = Ocr.baca(gambarTeks("The weather is very nice today.", "I played with my friends."), null)
+        assertNull(inggris.bahasa)
+        assertTrue(inggris.toString(), inggris.kotak.joinToString(" ") { it.asli }.contains("weather"))
+    }
+
+    @Test fun b_tulisanTegakManga() = runBlocking {
+        val bmp = gambarTegak("今日はとても", "良い天気です")
+        val r = Ocr.baca(bmp, null)
+        println("UJI tegak: $r")
+        PenataTeks.gambar(bmp, r.kotak.map { it.copy(terjemahan = "Hari ini cuacanya sangat bagus") })
+        simpanGambar(bmp, "manga_tegak")
+        assertEquals("ja", r.bahasa)
+        assertTrue(r.toString(), r.kotak.joinToString("") { it.asli }.contains("天気"))
+    }
+
+    @Test fun c_terjemahLayarTidakMenutupiLayar() {
+        paket("ja", "id")
+        izin()
+        bukaLayar("日本の桜は春に咲きます。\n\n多くの人が公園で花見を楽しみます。", terlindungi = false)
+        potret("layar_1_asli")
+        tombol().click()
+        assertTrue("hasil tidak muncul", hp.wait(Until.hasObject(HASIL), 30_000))
+        Thread.sleep(800)
+        potret("layar_2_terjemahan")
+        // The screen behind must stay visible: this used to be one opaque picture.
+        assertTrue("layar tertutup hitam: ${terang()}", terang() > 0.5f)
+        // Second tap closes the result, and does not start another one.
+        tombol().click()
+        assertTrue("hasil tidak tertutup", hp.wait(Until.gone(HASIL), 5_000))
+        Thread.sleep(2500)
+        assertNull(hp.findObject(HASIL))
+        potret("layar_3_ditutup")
+        // And it can be used again.
+        tombol().click()
+        assertTrue("hasil kedua tidak muncul", hp.wait(Until.hasObject(HASIL), 30_000))
+        Thread.sleep(500)
+        assertTrue(terang() > 0.5f)
+    }
+
+    @Test fun d_aplikasiTerlindungiTidakMembuatLayarHitam() {
+        paket("ja", "id")
+        izin()
+        bukaLayar("日本の桜は春に咲きます。", terlindungi = true)
+        repeat(2) {
+            tombol().click()
+            Thread.sleep(6000)
+            potret("terlindungi_$it")
+            assertNull("hasil hitam muncul", hp.findObject(HASIL))
+            assertNotNull(hp.findObject(TOMBOL))
+        }
+    }
+
+    @Test fun e_riwayatKomikBisaDilanjutkan() = runBlocking {
+        paket("ja", "id")
+        val f = File(ctx.cacheDir, "hal1.png").apply { outputStream().use { gambarTeks("今日はとても良い天気ですね。").compress(Bitmap.CompressFormat.PNG, 100, it) } }
+        KerjaKomik.buka(ctx, listOf(Uri.fromFile(f)))
+        withTimeout(20_000) { KerjaKomik.state.first { it.sumber != null } }
+        val app = hp.executeShellCommand("am start -W -n ${ctx.packageName}/.uji.UjiActivity --es teks uji") // foreground, so the service may start
+        println(app)
+        KerjaKomik.mulai(ctx, null, "id", null)
+        withTimeout(90_000) { KerjaKomik.state.first { (it.hasil.isNotEmpty() || it.galat != null) && !it.berjalan } }
+        val s = KerjaKomik.state.value
+        assertNull(s.galat, s.galat)
+        KerjaKomik.ubahKotak(0, 1, "Koreksi saya", true)
+        Thread.sleep(500)
+        KerjaKomik.tutup()
+        val e = RiwayatKomik.daftar.value.first()
+        assertTrue(e.tuntas && e.dari == "ja" && e.ke == "id")
+        KerjaKomik.bukaRiwayat(e)
+        withTimeout(20_000) { KerjaKomik.state.first { it.sumber != null } }
+        assertEquals("Koreksi saya", KerjaKomik.state.value.halaman.getValue(0).first().terjemahan)
+        assertNotNull(KerjaKomik.pratinjau(0, 700, nomor = true)?.also { simpanGambar(it, "komik_riwayat") })
+        KerjaKomik.tutup()
+        RiwayatKomik.hapus(e.id)
+    }
+
+    @Test fun f_tabWebMenerjemahkanTeksDanGambar() {
+        paket("ja", "id")
+        val png = ByteArrayOutputStream().also { gambarTeks("今日はとても良い天気ですね。").compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
+        val html = "<html><head><meta charset='utf-8'></head><body><p id='p'>日本の桜は春に咲きます。</p><img src='/g.png' width='900'>" +
+            "<script>document.title = typeof ArtiinBridge</script></body></html>"
+        val srv = ServerSocket(0, 20, InetAddress.getByName("127.0.0.1"))
+        thread(isDaemon = true) {
+            while (!srv.isClosed) runCatching {
+                srv.accept().use { s ->
+                    val jalur = s.getInputStream().bufferedReader().let { r -> r.readLine().also { while (r.readLine().isNotEmpty()) Unit } }
+                    val (tipe, isi) = if ("g.png" in jalur) "image/png" to png else "text/html" to html.toByteArray()
+                    s.getOutputStream().apply { write("HTTP/1.1 200 OK\r\nContent-Type: $tipe\r\nContent-Length: ${isi.size}\r\nConnection: close\r\n\r\n".toByteArray()); write(isi); flush() }
+                }
+            }
+        }
+        instr.runOnMainSync {
+            WebKerja.webView(ctx).layout(0, 0, 1000, 1600)
+            WebKerja.buka("http://127.0.0.1:${srv.localPort}/")
+        }
+        runBlocking {
+            withTimeout(30_000) { WebKerja.state.first { it.judul == "undefined" && it.muat == 100 } } // no bridge visible to the site
+            Thread.sleep(1500)
+            instr.runOnMainSync { WebKerja.terjemahTeks(ctx, null, "id") }
+            withTimeout(60_000) { WebKerja.state.first { !it.berjalan } }
+            assertNull(WebKerja.state.value.galat, WebKerja.state.value.galat)
+            assertEquals("ja", WebKerja.state.value.dari)
+            assertTrue(WebKerja.state.value.teksSelesai > 0)
+            instr.runOnMainSync { WebKerja.terjemahGambar(ctx, null, "id") }
+            withTimeout(60_000) { WebKerja.state.first { !it.berjalan } }
+            assertEquals(WebKerja.state.value.toString(), 1, WebKerja.state.value.gambarSelesai)
+        }
+        srv.close()
+    }
+
+    // ------------------------------------------------------------ helpers for Terjemah layar
+    private fun izin() {
+        for (op in listOf("SYSTEM_ALERT_WINDOW", "PROJECT_MEDIA")) hp.executeShellCommand("appops set ${ctx.packageName} $op allow")
+    }
+
+    private fun bukaLayar(teks: String, terlindungi: Boolean) {
+        ctx.startActivity(Intent(ctx, UjiActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+            .putExtra("teks", teks).putExtra("terlindungi", terlindungi).putExtra("rekam", true))
+        if (!hp.wait(Until.hasObject(TOMBOL), 15_000)) { potret("gagal_mulai"); throw AssertionError("tombol mengambang tidak muncul") }
+        Thread.sleep(1500)
+    }
+
+    private fun tombol() = hp.wait(Until.findObject(TOMBOL), 5_000)
+
+    /** Average brightness of the screen, 0 (black) to 1. */
+    private fun terang(): Float {
+        val b = instr.uiAutomation.takeScreenshot().copy(Bitmap.Config.ARGB_8888, false)
+        val kecil = Bitmap.createScaledBitmap(b, 40, 80, true)
+        var n = 0f
+        for (y in 0 until 80) for (x in 0 until 40) kecil.getPixel(x, y).let { n += (Color.red(it) + Color.green(it) + Color.blue(it)) / 765f }
+        return n / 3200
+    }
+
+    private companion object {
+        val TOMBOL = By.desc("Terjemahkan layar")!!
+        val HASIL = By.descStartsWith("Hasil terjemahan layar")!!
+    }
+}

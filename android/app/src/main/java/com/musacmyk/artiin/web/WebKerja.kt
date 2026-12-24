@@ -7,7 +7,6 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.webkit.CookieManager
-import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
@@ -37,6 +36,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
+import org.json.JSONTokener
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
@@ -66,6 +66,7 @@ data class StatusWeb(
 @SuppressLint("SetJavaScriptEnabled")
 object WebKerja {
     private const val HOST = "https://artiin.invalid/"
+    private const val MAKS_GAMBAR = 40 * 1024 * 1024
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val _minta = MutableStateFlow<String?>(null)
     /** A file link the page wants to download; the screen hands it to Unduhan and clears it. */
@@ -75,6 +76,8 @@ object WebKerja {
     val state: StateFlow<StatusWeb> = _state
     private var wrapper: MutableContextWrapper? = null
     private var web: WebView? = null
+    /** Read once on the main thread: WebView settings may not be touched from the download threads. */
+    @Volatile private var agen = Unduhan.UA
     private var job: Job? = null
     private var sesi = 0
     private lateinit var dir: File
@@ -95,13 +98,15 @@ object WebKerja {
         wrapper = wr
         return WebView(wr).apply {
             settings.javaScriptEnabled = true
+            agen = settings.userAgentString
             settings.domStorageEnabled = true
             settings.loadWithOverviewMode = true
             settings.useWideViewPort = true
             settings.builtInZoomControls = true
             settings.displayZoomControls = false
             CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
-            addJavascriptInterface(Jembatan, "ArtiinBridge")
+            settings.allowFileAccess = false
+            settings.allowContentAccess = false
             // A link to a file (PDF, EPUB, picture…) goes to the downloader, then to the right tab.
             setDownloadListener { url, _, _, _, _ -> _minta.value = url }
             webViewClient = object : WebViewClient() {
@@ -168,7 +173,7 @@ object WebKerja {
         if (!PaketBahasa.terpasang(ke)) return perlu(ke)
         _state.update { it.copy(galat = null, perluPaket = null, tampil = "terjemahan", berjalan = true, tahap = "Mengumpulkan teks…") }
         siapkanJs(context)
-        js("__artiin.show('terjemahan'); __artiin.text();")
+        tanya("text") { json, s0 -> prosesTeks(json, s0) }
     }
 
     fun terjemahGambar(context: Context, dari: String?, ke: String) {
@@ -177,7 +182,8 @@ object WebKerja {
         if (!PaketBahasa.terpasang(ke)) return perlu(ke)
         _state.update { it.copy(galat = null, perluPaket = null, tampil = "terjemahan", berjalan = true, tahap = "Mencari gambar…") }
         siapkanJs(context)
-        js("__artiin.show('terjemahan'); __artiin.images();")
+        val app = context.applicationContext
+        tanya("images") { json, s0 -> prosesGambar(app, json, s0) }
     }
 
     fun tampilkan(mode: String) {
@@ -202,19 +208,18 @@ object WebKerja {
 
     val adaGambar get() = asliGambar.isNotEmpty()
 
-    // ------------------------------------------------------------ called from the page
-    private object Jembatan {
-        @JavascriptInterface
-        fun teks(json: String) {
-            val s0 = sesi
-            job = scope.launch { prosesTeks(json, s0) }
-        }
-
-        @JavascriptInterface
-        fun gambar(json: String) {
-            val s0 = sesi
-            val ctx = wrapper?.applicationContext ?: return
-            job = scope.launch { prosesGambar(ctx, json, s0) }
+    /**
+     * Runs a page helper and hands its answer to [olah]. The app asks the page, never the other way
+     * round: sites get no object they could call to start work in Artiin.
+     */
+    private fun tanya(fungsi: String, olah: suspend (String, Int) -> Unit) {
+        val w = web ?: return
+        val s0 = sesi
+        w.post {
+            w.evaluateJavascript("__artiin.show('terjemahan'); __artiin.$fungsi();") { jawab ->
+                val json = runCatching { JSONTokener(jawab).nextValue() as? String }.getOrNull() ?: "[]"
+                if (s0 == sesi && _state.value.berjalan) job = scope.launch { olah(json, s0) }
+            }
         }
     }
 
@@ -265,6 +270,7 @@ object WebKerja {
         try {
             val arr = JSONArray(json)
             val item = (0 until arr.length()).map { arr.getJSONObject(it) }.map { it.getInt("i") to it.getString("src") }
+                .filter { (_, src) -> src.startsWith("https://") || src.startsWith("http://") }
             if (item.isEmpty()) {
                 _state.update { it.copy(berjalan = false, tahap = null, galat = "Tidak ada gambar komik baru di layar. " +
                     "Gulir ke bawah supaya gambar berikutnya termuat, lalu tekan lagi.") }
@@ -272,8 +278,6 @@ object WebKerja {
             }
             var dari = dariPilihan ?: _state.value.dari
             if (dari != null && Ocr.tidakDidukung(dari)) throw GalatTerjemah("Teks bergambar berbahasa ${DaftarBahasa.nama(dari)} belum bisa dibaca.")
-            _state.update { it.copy(tahap = "Menyiapkan pembaca teks…") }
-            Ocr.siapkan(context, dari)
             val referer = _state.value.url
             for ((n, pair) in item.withIndex()) {
                 val (i, src) = pair
@@ -292,8 +296,9 @@ object WebKerja {
                     null
                 } ?: continue
                 try {
-                    val kotak = Ocr.baca(bmp, dari)
-                    if (dari == null && kotak.isNotEmpty()) dari = DeteksiBahasa.kenali(kotak.joinToString(" ") { it.asli })
+                    val baca = Ocr.baca(bmp, dari)
+                    val kotak = baca.kotak
+                    if (dari == null && kotak.isNotEmpty()) dari = baca.bahasa ?: DeteksiBahasa.kenali(kotak.joinToString(" ") { it.asli })
                     val src2 = dari
                     if (src2 != null && !PaketBahasa.terpasang(src2)) {
                         _state.update { it.copy(berjalan = false, tahap = null, dari = src2, perluPaket = src2,
@@ -316,6 +321,7 @@ object WebKerja {
             _state.update { it.copy(berjalan = false, tahap = null,
                 galat = if (s.gambarSelesai == 0 && s.gambarGagal > 0) "Gambar di situs ini tidak bisa diambil (dilindungi situsnya)." else null) }
             if (s.gambarSelesai > 0) Standar.recordSuccess()
+            else if (s.gambarGagal == 0) _state.update { it.copy(galat = "Tidak ada teks yang terbaca di gambar yang tampil.") }
         } catch (e: CancellationException) {
             throw e
         } catch (e: GalatTerjemah) {
@@ -334,7 +340,7 @@ object WebKerja {
                 instanceFollowRedirects = false
                 connectTimeout = 15_000
                 readTimeout = 30_000
-                setRequestProperty("User-Agent", web?.settings?.userAgentString ?: Unduhan.UA)
+                setRequestProperty("User-Agent", agen)
                 setRequestProperty("Referer", referer)
                 setRequestProperty("Accept", "image/avif,image/webp,image/*,*/*")
                 CookieManager.getInstance().getCookie(url)?.let { setRequestProperty("Cookie", it) }
@@ -346,7 +352,18 @@ object WebKerja {
                     return@repeat
                 }
                 if (kode !in 200..299) throw Exception("HTTP $kode")
-                return c.inputStream.use { it.readBytes() }
+                if (c.contentLengthLong > MAKS_GAMBAR) throw Exception("Gambar terlalu besar")
+                return c.inputStream.use { input ->
+                    val out = java.io.ByteArrayOutputStream()
+                    val buf = ByteArray(64 * 1024)
+                    while (true) {
+                        val n = input.read(buf)
+                        if (n < 0) break
+                        out.write(buf, 0, n)
+                        if (out.size() > MAKS_GAMBAR) throw Exception("Gambar terlalu besar")
+                    }
+                    out.toByteArray()
+                }
             } finally {
                 c.disconnect()
             }

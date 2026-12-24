@@ -10,6 +10,7 @@ import android.net.Uri
 import android.os.ParcelFileDescriptor
 import com.musacmyk.artiin.dokumen.GalatDokumen
 import com.musacmyk.artiin.dokumen.PembukaDokumen
+import org.json.JSONArray
 import java.io.File
 import java.util.zip.ZipFile
 
@@ -20,8 +21,8 @@ enum class JenisKomik(val label: String, val ekstensi: String, val mime: String)
 }
 
 /**
- * Pages of a comic or a set of pictures. Everything is copied into the app's cache first, so pages
- * can be read again later (for previews and saving) without the original file.
+ * Pages of a comic or a set of pictures. Everything is copied into the app first, so pages
+ * can be read again later (previews, saving, Riwayat) without the original file.
  */
 abstract class SumberKomik(val nama: String, val jenis: JenisKomik) {
     abstract val jumlah: Int
@@ -110,15 +111,16 @@ private fun dekode(lebarMaks: Int, decode: (BitmapFactory.Options?) -> Bitmap?):
 }
 
 object PembukaKomik {
+    private const val NAMA = "nama.json"
     private const val MAKS_BYTE = 400L * 1024 * 1024
 
     /** Pictures (one or many), a CBZ, or a PDF (scanned book or comic). */
-    fun buka(context: Context, uris: List<Uri>): SumberKomik {
-        val dir = File(context.cacheDir, "komik").apply { deleteRecursively(); mkdirs() }
+    fun buka(context: Context, uris: List<Uri>, dir: File): SumberKomik {
+        dir.mkdirs()
         val nama = uris.map { PembukaDokumen.namaFile(context, it) }
         val ext = nama.map { it.substringAfterLast('.', "").lowercase() }
         var total = 0L
-        val salin = uris.mapIndexed { i, uri ->
+        uris.forEachIndexed { i, uri ->
             val f = File(dir, "%04d.%s".format(i, ext[i].ifBlank { "bin" }))
             (context.contentResolver.openInputStream(uri) ?: throw GalatDokumen("File tidak bisa dibuka.")).use { input ->
                 f.outputStream().use { out ->
@@ -132,14 +134,22 @@ object PembukaKomik {
                     }
                 }
             }
-            f
         }
-        if (uris.size == 1 && ext[0] in setOf("cbz", "zip")) {
+        File(dir, NAMA).writeText(JSONArray(nama).toString())
+        return dariFolder(dir)
+    }
+
+    /** Opens pages copied earlier by [buka]. */
+    fun dariFolder(dir: File): SumberKomik {
+        val nama = JSONArray(File(dir, NAMA).readText()).let { a -> (0 until a.length()).map { a.getString(it) } }
+        val ext = nama.map { it.substringAfterLast('.', "").lowercase() }
+        val salin = nama.indices.map { i -> File(dir, "%04d.%s".format(i, ext[i].ifBlank { "bin" })) }
+        if (nama.size == 1 && ext[0] in setOf("cbz", "zip")) {
             val s = SumberCbz(nama[0], salin[0])
             if (s.jumlah == 0) throw GalatDokumen("Tidak ada gambar di dalam file ini.")
             return s
         }
-        if (uris.size == 1 && ext[0] == "pdf") return try {
+        if (nama.size == 1 && ext[0] == "pdf") return try {
             SumberPdf(nama[0], salin[0])
         } catch (e: SecurityException) {
             throw GalatDokumen("PDF ini dikunci kata sandi.")

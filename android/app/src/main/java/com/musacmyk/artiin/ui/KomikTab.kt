@@ -59,9 +59,11 @@ import androidx.compose.ui.unit.sp
 import com.musacmyk.artiin.MainViewModel
 import com.musacmyk.artiin.Tab
 import com.musacmyk.artiin.dokumen.Simpan
+import com.musacmyk.artiin.komik.EntriKomik
 import com.musacmyk.artiin.komik.JenisKomik
 import com.musacmyk.artiin.komik.KerjaKomik
 import com.musacmyk.artiin.komik.Ocr
+import com.musacmyk.artiin.komik.RiwayatKomik
 import com.musacmyk.artiin.komik.StatusKomik
 import com.musacmyk.artiin.lang.DaftarBahasa
 import com.musacmyk.artiin.lang.PaketBahasa
@@ -78,6 +80,8 @@ fun KomikTab(vm: MainViewModel, pad: PaddingValues) {
         if (uris.isNotEmpty()) vm.bukaKomik(uris)
     }
     var edit by remember { mutableStateOf<Int?>(null) }
+    val riwayat by RiwayatKomik.daftar.collectAsState()
+    var hapus by remember { mutableStateOf<EntriKomik?>(null) }
     val sumber = k.sumber
 
     LazyColumn(
@@ -120,12 +124,24 @@ fun KomikTab(vm: MainViewModel, pad: PaddingValues) {
                 }
             }
             k.galat?.let { g -> item { Pesan(g) } }
+            if (riwayat.isNotEmpty()) {
+                item {
+                    Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.Bottom) {
+                        Label("Riwayat komik")
+                        Spacer(Modifier.weight(1f))
+                        Text("${riwayat.size} komik · ${ukuran(riwayat.sumOf { it.ukuran })}", fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+                items(riwayat, key = { it.id }) { e ->
+                    BarisRiwayat(e.nama, e.dari, e.ke, e.tuntas, e.persen, e.waktu, onBuka = { KerjaKomik.bukaRiwayat(e) }, onHapus = { hapus = e })
+                }
+            }
             item { PanelLayar(vm) }
             item {
                 Surface(color = MaterialTheme.colorScheme.surfaceVariant, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
                     Text("Bisa membaca huruf Latin (Inggris, Indonesia, Spanyol, dll.), Jepang, Korea, Mandarin, dan Hindi. " +
-                        "Untuk komik Jepang, Korea, atau Mandarin, pilih bahasa asalnya (jangan \"Deteksi otomatis\"). " +
-                        "Model pembaca teks diunduh sekali lewat Google Play Services saat pertama dipakai.",
+                        "Deteksi otomatis mengenali semuanya; kalau hasilnya keliru, pilih bahasa asalnya.",
                         fontSize = 12.sp, lineHeight = 17.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(12.dp))
                 }
             }
@@ -145,6 +161,16 @@ fun KomikTab(vm: MainViewModel, pad: PaddingValues) {
                 }
             }
         }
+    }
+    hapus?.let { e ->
+        AlertDialog(
+            onDismissRequest = { hapus = null },
+            title = { Text("Hapus dari riwayat?") },
+            text = { Text("Salinan dan progres \"${e.nama}\" dihapus dari Artiin. Hasil yang sudah tersimpan di folder Download tidak ikut terhapus.") },
+            confirmButton = { TextButton(onClick = { RiwayatKomik.hapus(e.id); hapus = null }) { Text("Hapus") } },
+            dismissButton = { TextButton(onClick = { hapus = null }) { Text("Batal") } },
+            containerColor = MaterialTheme.colorScheme.surface,
+        )
     }
     edit?.let { i -> EditorHalaman(i, k, onTutup = { edit = null }) }
 }

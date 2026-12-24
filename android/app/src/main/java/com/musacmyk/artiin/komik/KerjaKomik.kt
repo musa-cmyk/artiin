@@ -39,6 +39,8 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
 data class StatusKomik(
+    /** Folder in RiwayatKomik with this comic's pages and progress. */
+    val id: String? = null,
     val sumber: SumberKomik? = null,
     val membuka: Boolean = false,
     val dari: String? = null,
@@ -81,14 +83,33 @@ object KerjaKomik {
 
     fun buka(context: Context, uris: List<Uri>) {
         if (_state.value.berjalan || uris.isEmpty()) return
-        job?.cancel()
-        _state.value.sumber?.tutup()
-        pratinjau.evictAll()
-        _state.value = StatusKomik(membuka = true)
         val app = context.applicationContext
+        muat {
+            val id = RiwayatKomik.idBaru()
+            try {
+                StatusKomik(id = id, sumber = PembukaKomik.buka(app, uris, RiwayatKomik.folder(id)))
+            } catch (e: Throwable) {
+                RiwayatKomik.folder(id).deleteRecursively()
+                throw e
+            }
+        }
+    }
+
+    /** Opens a comic from Riwayat with its translated pages, ready to continue, correct or save. */
+    fun bukaRiwayat(e: EntriKomik) {
+        if (_state.value.berjalan) return
+        muat {
+            StatusKomik(id = e.id, sumber = PembukaKomik.dariFolder(RiwayatKomik.folder(e.id)), dari = e.dari, ke = e.ke,
+                halaman = RiwayatKomik.halaman(e.id), hasil = e.hasil, format = e.format)
+        }
+    }
+
+    private fun muat(buka: () -> StatusKomik) {
+        lepas()
+        _state.value = StatusKomik(membuka = true)
         job = scope.launch(Dispatchers.IO) {
             _state.value = try {
-                StatusKomik(sumber = PembukaKomik.buka(app, uris))
+                buka()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: GalatDokumen) {
@@ -100,11 +121,18 @@ object KerjaKomik {
         }
     }
 
+    /** Lets go of the open comic; one that was never translated is not kept. */
+    private fun lepas() {
+        job?.cancel()
+        val s = _state.value
+        s.sumber?.tutup()
+        pratinjau.evictAll()
+        if (s.id != null && !RiwayatKomik.tersimpan(s.id)) RiwayatKomik.folder(s.id).deleteRecursively()
+    }
+
     fun tutup() {
         if (_state.value.berjalan) return
-        job?.cancel()
-        _state.value.sumber?.tutup()
-        pratinjau.evictAll()
+        lepas()
         _state.value = StatusKomik()
     }
 
@@ -121,12 +149,11 @@ object KerjaKomik {
                     "Teks bergambar berbahasa ${DaftarBahasa.nama(dari)} belum bisa dibaca. Yang didukung: huruf Latin " +
                         "(Inggris, Indonesia, dll.), Jepang, Korea, Mandarin, dan Hindi.")
                 if (!PaketBahasa.terpasang(ke)) return@launch perlu(ke, null)
-                _state.update { it.copy(tahap = "Menyiapkan pembaca teks ${Ocr.aksara(dari).label}…") }
-                Ocr.siapkan(app, dari)
                 var sumberBahasa = if (s.ke == ke && s.dari != null && (dari == null || dari == s.dari)) s.dari else dari
                 val mulaiUlang = s.ke != ke || (dari != null && dari != s.dari)
                 if (mulaiUlang) {
                     _state.update { it.copy(halaman = emptyMap(), hasil = emptyList()) }
+                    s.id?.let(RiwayatKomik::kosongkan)
                     pratinjau.evictAll()
                 }
                 _state.update { it.copy(ke = ke, format = format ?: sumber.jenis) }
@@ -134,12 +161,13 @@ object KerjaKomik {
                     if (!currentCoroutineContext().isActive) break
                     if (i in _state.value.halaman) continue
                     _state.update { it.copy(tahap = "Membaca halaman ${i + 1} dari ${sumber.jumlah}…") }
-                    val kotak = kunciGambar.withLock {
+                    val baca = kunciGambar.withLock {
                         val bmp = withContext(Dispatchers.IO) { sumber.muat(i, LEBAR) }
                         try { Ocr.baca(bmp, sumberBahasa) } finally { bmp.recycle() }
                     }
+                    val kotak = baca.kotak
                     if (sumberBahasa == null && kotak.isNotEmpty()) {
-                        val kenal = DeteksiBahasa.kenali(kotak.joinToString(" ") { it.asli })
+                        val kenal = baca.bahasa ?: DeteksiBahasa.kenali(kotak.joinToString(" ") { it.asli })
                         if (kenal != null) {
                             sumberBahasa = kenal
                             _state.update { it.copy(dari = kenal) }
@@ -150,6 +178,7 @@ object KerjaKomik {
                     _state.update { it.copy(tahap = "Menerjemahkan halaman ${i + 1} dari ${sumber.jumlah}…") }
                     val hasil = kotak.map { k -> if (src == null) k else k.copy(terjemahan = Mesin.terjemahkan(k.asli, src, ke)) }
                     _state.update { it.copy(dari = src ?: it.dari, halaman = it.halaman + (i to hasil)) }
+                    s.id?.let { RiwayatKomik.simpanHalaman(it, i, hasil); RiwayatKomik.simpanMeta(it, _state.value) }
                 }
                 if (_state.value.tuntas) {
                     if (_state.value.dari == null) throw GalatTerjemah("Tidak ada teks yang terbaca di gambar ini.")
@@ -188,6 +217,9 @@ object KerjaKomik {
             s.copy(halaman = s.halaman + (hal to list.map { if (it.id == id) it.copy(terjemahan = teks, aktif = aktif) else it }),
                 versi = s.versi + 1, adaPerubahan = true)
         }
+        val s = _state.value
+        val list = s.halaman[hal] ?: return
+        s.id?.let { id2 -> scope.launch(Dispatchers.IO) { RiwayatKomik.simpanHalaman(id2, hal, list) } }
     }
 
     fun aturFormat(f: JenisKomik) = _state.update { it.copy(format = f) }
@@ -259,6 +291,7 @@ object KerjaKomik {
                 }
             }
             _state.update { it.copy(menyimpan = false, tahap = null, hasil = hasil, adaPerubahan = false) }
+            s.id?.let { RiwayatKomik.simpanMeta(it, _state.value) }
         } catch (e: Throwable) {
             if (e is CancellationException) throw e
             Diagnostik.log("KOMIK", "Gagal menyimpan", e)

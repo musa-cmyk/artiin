@@ -19,6 +19,7 @@ import android.hardware.display.DisplayManager
 import android.hardware.display.VirtualDisplay
 import android.media.ImageReader
 import android.media.projection.MediaProjection
+import android.media.projection.MediaProjectionConfig
 import android.media.projection.MediaProjectionManager
 import android.os.Build
 import android.os.Handler
@@ -58,8 +59,9 @@ import kotlin.math.abs
 
 /**
  * Screen translation: a floating button over any app. Tapping it takes a picture of the screen
- * (with Android's screen-capture permission), reads the text, and shows the translated screen on
- * top; tap the result to close it. Long-press the button to turn it off.
+ * (with Android's screen-capture permission), reads the text, and lays only the translated labels
+ * over the live screen, so the screen itself is never covered. Tapping the button again, or anywhere
+ * on the result, closes it. Long-press the button to turn it off.
  */
 class LayananLayar : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
@@ -192,7 +194,8 @@ class LayananLayar : Service() {
 
     private fun terjemahkan() {
         if (sibuk) return
-        tutupHasil()
+        // A second tap closes the result instead of translating the translation.
+        if (hasil != null) return tutupHasil()
         sibuk = true
         val g = gelembung
         scope.launch {
@@ -207,8 +210,8 @@ class LayananLayar : Service() {
                     Toast.makeText(this@LayananLayar, "Layar tidak bisa ditangkap. Coba lagi.", Toast.LENGTH_SHORT).show()
                     return@launch
                 }
-                val berhasil = withContext(Dispatchers.Default) { proses(bmp) }
-                if (berhasil) tampilkanHasil(bmp) else bmp.recycle()
+                val lapisan = try { withContext(Dispatchers.Default) { proses(bmp) } } finally { bmp.recycle() }
+                tampilkanHasil(lapisan)
             } catch (e: GalatTerjemah) {
                 Toast.makeText(this@LayananLayar, e.message, Toast.LENGTH_LONG).show()
             } catch (e: Exception) {
@@ -252,25 +255,53 @@ class LayananLayar : Service() {
         return null
     }
 
-    /** Reads, translates and paints the translations onto [bmp]. False when there was no text. */
-    private suspend fun proses(bmp: Bitmap): Boolean {
+    /** Reads and translates the captured screen; returns the labels on a transparent picture. */
+    private suspend fun proses(bmp: Bitmap): Bitmap {
         val prefs = getSharedPreferences("artiin", Context.MODE_PRIVATE)
         val pilihan = prefs.getString("dari", null)
         val ke = prefs.getString("ke", "id") ?: "id"
         if (!PaketBahasa.terpasang(ke)) throw GalatTerjemah("Paket bahasa ${DaftarBahasa.nama(ke)} belum diunduh. Buka Artiin → tab Bahasa.")
         if (pilihan != null && Ocr.tidakDidukung(pilihan)) throw GalatTerjemah("Teks berbahasa ${DaftarBahasa.nama(pilihan)} di layar belum bisa dibaca.")
-        Ocr.siapkan(this, pilihan)
-        val kotak = Ocr.baca(bmp, pilihan)
-        if (kotak.isEmpty()) throw GalatTerjemah("Tidak ada teks yang terbaca di layar.")
-        val src: String = pilihan ?: DeteksiBahasa.kenali(kotak.joinToString(" ") { it.asli })
+        val baca = Ocr.baca(bmp, pilihan)
+        // The clock, carrier name and navigation bar are not what the user wants translated.
+        val (atas, bawah) = bilahSistem()
+        val kotak = baca.kotak.filter { (it.atas + it.bawah) / 2 in atas.toFloat()..(bmp.height - bawah).toFloat() }
+        if (kotak.isEmpty()) throw GalatTerjemah(when {
+            layarTerlindungi(bmp, atas, bawah) -> "Aplikasi ini melarang layarnya ditangkap, jadi tidak bisa diterjemahkan. " +
+                "Kalau ada versi webnya, coba buka di tab Web Artiin."
+            pilihan != null -> "Tidak ada teks ${DaftarBahasa.nama(pilihan)} di layar. Coba pilih \"Deteksi otomatis\" di Artiin."
+            else -> "Tidak ada teks yang terbaca di layar."
+        })
+        val src: String = baca.bahasa ?: DeteksiBahasa.kenali(kotak.joinToString(" ") { it.asli })
             ?: throw GalatTerjemah("Bahasa di layar tidak bisa dikenali. Pilih bahasa asal di Artiin.")
         if (!PaketBahasa.terpasang(src)) throw GalatTerjemah("Teks di layar berbahasa ${DaftarBahasa.nama(src)}. Unduh paketnya di Artiin → tab Bahasa.")
         if (src == ke) throw GalatTerjemah("Teks di layar sudah berbahasa ${DaftarBahasa.nama(ke)}.")
-        PenataTeks.gambar(bmp, kotak.map { it.copy(terjemahan = Mesin.terjemahkan(it.asli, src, ke)) })
-        return true
+        return PenataTeks.lapisan(bmp, kotak.map { it.copy(terjemahan = Mesin.terjemahkan(it.asli, src, ke)) })
     }
 
-    /** Shows the translated screenshot exactly over the screen; tap anywhere to close. */
+    /** Heights of the status bar and the navigation bar in pixels. */
+    private fun bilahSistem(): Pair<Int, Int> {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val i = wm.currentWindowMetrics.windowInsets.getInsetsIgnoringVisibility(android.view.WindowInsets.Type.systemBars())
+            return i.top to i.bottom
+        }
+        return (24 * resources.displayMetrics.density).toInt() to 0
+    }
+
+    /** Apps that forbid screenshots (banks, paid comics) come out as a purely black picture between the system bars. */
+    private fun layarTerlindungi(bmp: Bitmap, atas: Int, bawah: Int): Boolean {
+        var hitam = 0
+        var n = 0
+        val dy = maxOf(1, (bmp.height - atas - bawah) / 80)
+        for (y in atas + dy until bmp.height - bawah - dy step dy) for (x in 0 until bmp.width step maxOf(1, bmp.width / 40)) {
+            val c = bmp.getPixel(x, y)
+            if (Color.red(c) + Color.green(c) + Color.blue(c) <= 6) hitam++
+            n++
+        }
+        return n > 0 && hitam >= n * 0.985f
+    }
+
+    /** Lays the translated labels exactly over the live screen; tap anywhere to close. */
     private fun tampilkanHasil(bmp: Bitmap) {
         val v = ImageView(this).apply {
             scaleType = ImageView.ScaleType.MATRIX
@@ -282,7 +313,7 @@ class LayananLayar : Service() {
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
                 WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
-            PixelFormat.OPAQUE).apply {
+            PixelFormat.TRANSLUCENT).apply {
             gravity = Gravity.TOP or Gravity.START
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                 layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
@@ -302,8 +333,8 @@ class LayananLayar : Service() {
 
     private fun tutupHasil() {
         hasil?.let { v ->
-            runCatching { wm.removeView(v) }
-            ((v.drawable as? android.graphics.drawable.BitmapDrawable)?.bitmap)?.recycle()
+            runCatching { wm.removeViewImmediate(v) }
+            v.setImageDrawable(null) // the picture is freed with the view; recycling it here could still be mid-draw
         }
         hasil = null
     }
@@ -315,7 +346,7 @@ class LayananLayar : Service() {
         return NotificationCompat.Builder(this, KANAL)
             .setSmallIcon(R.drawable.ic_launcher_foreground)
             .setContentTitle("Terjemah layar aktif")
-            .setContentText("Ketuk tombol A文 untuk menerjemahkan layar. Tahan tombolnya untuk mematikan.")
+            .setContentText("Ketuk A文 untuk menerjemahkan, ketuk lagi untuk menutup, tahan untuk mematikan.")
             .setOngoing(true)
             .setContentIntent(buka)
             .addAction(0, "Matikan", mati)
@@ -336,6 +367,14 @@ class LayananLayar : Service() {
     }
 
     companion object {
+        /** Asks to capture the whole screen. Android 14+ would otherwise offer "one app only", which turns black in every other app. */
+        fun mintaRekam(context: Context): Intent {
+            val mpm = context.getSystemService(MediaProjectionManager::class.java)
+            return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
+                mpm.createScreenCaptureIntent(MediaProjectionConfig.createConfigForDefaultDisplay())
+            else mpm.createScreenCaptureIntent()
+        }
+
         private const val KANAL = "layar"
         private const val ID = 9
         const val EXTRA_KODE = "kode"

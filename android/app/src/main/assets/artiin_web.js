@@ -1,5 +1,5 @@
 // Artiin page helper: collects text and comic pictures, and swaps in translations.
-// Injected by the app; talks to Kotlin through window.ArtiinBridge.
+// Injected by the app, which calls these functions and reads their return values.
 (function () {
   if (window.__artiin) return;
   var SKIP = { SCRIPT: 1, STYLE: 1, NOSCRIPT: 1, TEXTAREA: 1, CODE: 1, PRE: 1, SVG: 1, INPUT: 1, SELECT: 1, OPTION: 1, IFRAME: 1, CANVAS: 1 };
@@ -53,8 +53,8 @@
   }
 
   window.__artiin = {
-    text: function () { ArtiinBridge.teks(JSON.stringify(collectText())); },
-    images: function () { ArtiinBridge.gambar(JSON.stringify(collectImages())); },
+    text: function () { return JSON.stringify(collectText()); },
+    images: function () { return JSON.stringify(collectImages()); },
     setText: function (list) {
       for (var k = 0; k < list.length; k++) {
         var u = units[list[k].i];

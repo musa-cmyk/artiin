@@ -2,15 +2,17 @@ package com.musacmyk.artiin.ui
 
 import android.app.Activity
 import android.content.Intent
-import android.media.projection.MediaProjectionManager
 import android.net.Uri
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -49,7 +51,7 @@ fun PanelLayar(vm: MainViewModel) {
         Spacer(Modifier.size(6.dp))
         Text(if (aktif) "Tombol A文 sedang aktif" else "Terjemahkan apa pun di layar", fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
         Text("Tombol mengambang di atas aplikasi lain: aplikasi komik, Chrome, media sosial. Ketuk tombolnya untuk melihat " +
-            "terjemahan layar saat itu; ketuk hasilnya untuk menutup. Tahan tombolnya untuk mematikan. Memakai bahasa di bawah ini.",
+            "terjemahan layar saat itu; ketuk lagi untuk menutup. Tahan tombolnya untuk mematikan. Memakai bahasa di bawah ini.",
             fontSize = 13.sp, lineHeight = 18.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.size(12.dp))
         BarisBahasa(vm, terdeteksi = null)
@@ -59,7 +61,7 @@ fun PanelLayar(vm: MainViewModel) {
         }, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) { Text("Matikan tombol mengambang") }
         else Tombol("Aktifkan tombol mengambang", Modifier.fillMaxWidth()) {
             if (!Settings.canDrawOverlays(context)) jelaskanIzin = true
-            else rekam.launch(context.getSystemService(MediaProjectionManager::class.java).createScreenCaptureIntent())
+            else rekam.launch(LayananLayar.mintaRekam(context))
         }
         Text("Aplikasi yang melindungi layarnya (misalnya aplikasi bank atau sebagian aplikasi komik berbayar) " +
             "akan tertangkap hitam dan tidak bisa diterjemahkan.", fontSize = 11.sp, lineHeight = 15.sp,
@@ -69,19 +71,32 @@ fun PanelLayar(vm: MainViewModel) {
         onDismissRequest = { jelaskanIzin = false },
         title = { Text("Izinkan tampil di atas aplikasi lain") },
         text = {
-            Text("Supaya tombol A文 bisa muncul di atas aplikasi lain, aktifkan \"Tampilkan di atas aplikasi lain\" untuk Artiin " +
-                "di halaman berikutnya, lalu kembali dan tekan Aktifkan lagi. Setelah itu Android akan menanyakan izin " +
-                "merekam layar; layar hanya ditangkap saat Anda mengetuk tombolnya dan tidak disimpan.")
-        },
-        confirmButton = {
-            TextButton(onClick = {
-                jelaskanIzin = false
-                runCatching {
-                    context.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + context.packageName)))
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text("Nyalakan izin \"Tampilkan di atas aplikasi lain\" untuk Artiin, lalu kembali ke sini dan tekan Aktifkan lagi. " +
+                    "Setelah itu Android menanyakan izin merekam layar. Layar hanya ditangkap saat Anda mengetuk tombol A文, dan tidak disimpan.",
+                    fontSize = 14.sp, lineHeight = 20.sp)
+                Spacer(Modifier.size(12.dp))
+                Tombol("Buka izin", Modifier.fillMaxWidth()) {
+                    bukaSetelan(context, Settings.ACTION_MANAGE_OVERLAY_PERMISSION)
                 }
-            }) { Text("Buka pengaturan") }
+                Spacer(Modifier.size(16.dp))
+                Text("Muncul peringatan akses ditolak?", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                Text("Android 15 ke atas menahan izin ini untuk aplikasi yang dipasang dari file APK. Cara membukanya:\n" +
+                    "1. Tekan OK pada peringatan itu.\n" +
+                    "2. Buka Info aplikasi lewat tombol di bawah.\n" +
+                    "3. Ketuk titik tiga (⋮) di kanan atas, pilih \"Izinkan setelan terbatas\". Di sebagian HP pilihan ini ada langsung di halamannya.\n" +
+                    "4. Kembali ke sini dan tekan Buka izin lagi.",
+                    fontSize = 13.sp, lineHeight = 19.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Spacer(Modifier.size(8.dp))
+                OutlinedButton(onClick = { bukaSetelan(context, Settings.ACTION_APPLICATION_DETAILS_SETTINGS) },
+                    shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) { Text("Buka Info aplikasi") }
+            }
         },
-        dismissButton = { TextButton(onClick = { jelaskanIzin = false }) { Text("Batal") } },
+        confirmButton = { TextButton(onClick = { jelaskanIzin = false }) { Text("Tutup") } },
         containerColor = MaterialTheme.colorScheme.surface,
     )
+}
+
+private fun bukaSetelan(context: android.content.Context, halaman: String) {
+    runCatching { context.startActivity(Intent(halaman, Uri.parse("package:" + context.packageName))) }
 }
