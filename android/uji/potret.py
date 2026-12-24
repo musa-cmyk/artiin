@@ -41,10 +41,13 @@ def clean_bar():
 def buka(berkas, mime):
     shell(f"am start -n {PKG}/.MainActivity -a android.intent.action.VIEW -d file://{BERKAS}/{berkas} -t {mime}"); time.sleep(4)
 def unduh_bahasa(nama):
-    """Taps the download button on that language's row."""
+    """Taps the download button on that language's row, if it has one (English comes with the engine)."""
     y = wait(nama, 20)[2]
-    b = min((n for n in nodes() if n[0] == "Unduh"), key=lambda n: abs(n[2] - y))
-    shell(f"input tap {(b[1] + b[3]) // 2} {(b[2] + b[4]) // 2}"); time.sleep(1)
+    b = next((n for n in nodes() if n[0] == "Unduh" and abs(n[2] - y) < 80), None)
+    if not b: return
+    shell(f"input tap {(b[1] + b[3]) // 2} {(b[2] + b[4]) // 2}"); time.sleep(2)
+    end = time.time() + 240
+    while find("Mengunduh…") and time.time() < end: time.sleep(2)
 
 sh("root"); time.sleep(5); sh("wait-for-device")
 shell("settings put global hide_error_dialogs 1"); time.sleep(25)
@@ -59,27 +62,25 @@ shell(f"chown -R $(stat -c %u:%g /data/data/{PKG}) {BERKAS}; restorecon -RF {BER
 
 # 1. Languages
 tap("Bahasa")
-for i, b in enumerate(("Indonesia", "Inggris", "Jepang"), 1): unduh_bahasa(b); wait(f"{i} bahasa terpasang", 240); time.sleep(1)
-shot("bahasa")
+for b in ("Indonesia", "Inggris", "Jepang"): unduh_bahasa(b)
+wait("3 bahasa terpasang", 20); shot("bahasa")
 
 # 2-3. A Word document
 buka("The-Old-Lighthouse.docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document")
 wait("Terjemahkan ke Indonesia"); shot("dokumen-1-pilih")
 tap("Terjemahkan ke Indonesia"); wait("Tersimpan", 120); time.sleep(1); shot("dokumen-2-selesai")
-swipe(1700, 700); shot("dokumen-3-pratinjau")
+tap("Mercusuar lama"); wait("Ubah terjemahan"); time.sleep(1); shot("dokumen-3-koreksi"); tap("Batal")
 
 # 4. A comic page
 buka("komik-hujan.png", "image/png")
 tap("Terjemahkan ke Indonesia"); wait("Tersimpan", 180); time.sleep(3); shot("komik-1-selesai")
-swipe(1900, 500); time.sleep(3); shot("komik-2-pratinjau")
-swipe(1900, 900); time.sleep(2); shot("komik-3-pratinjau")
 hasil = shell("find /sdcard/Download/Artiin -name '*.jpg'").strip().splitlines()
 print(shell("find /sdcard/Download/Artiin -type f"))
 if hasil: sh("pull", hasil[0], f"{OUT}/komik-hasil.jpg")
 
 # Dark theme
 shell("cmd uimode night yes"); time.sleep(4); clean_bar(); shot("gelap-komik")
-tap("Dokumen"); time.sleep(1); shot("gelap-dokumen"); swipe(1700, 700); shot("gelap-pratinjau")
+tap("Dokumen"); time.sleep(1); shot("gelap-dokumen")
 shell("cmd uimode night no"); time.sleep(4); clean_bar()
 
 # Terjemah layar over our own article, shown by the phone's browser
@@ -87,11 +88,13 @@ class Q(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
 threading.Thread(target=http.server.ThreadingHTTPServer(("127.0.0.1", 8000), functools.partial(Q, directory=DEMO)).serve_forever, daemon=True).start()
 sh("reverse", "tcp:8000", "tcp:8000")
-tap("Komik"); swipe(600, 1900); swipe(600, 1900); tap("Tutup", 20)
+tap("Komik"); tap("Tutup", 20)
 for _ in range(4):
     if find("Aktifkan tombol mengambang"): break
     swipe(1700, 900)
 shot("layar-1-panel"); tap("Aktifkan tombol mengambang"); wait("Terjemahkan layar", 30)
 shell("echo '_ --disable-fre --no-default-browser-check --no-first-run' > /data/local/tmp/chrome-command-line; chmod 644 /data/local/tmp/chrome-command-line; am set-debug-app --persistent com.android.chrome")
-shell("am start -a android.intent.action.VIEW -d http://127.0.0.1:8000/artikel.html"); time.sleep(15); clean_bar(); shot("layar-2-asli")
-tap("Terjemahkan layar"); time.sleep(8); shot("layar-3-terjemahan")
+shell("am start -a android.intent.action.VIEW -d http://127.0.0.1:8000/artikel.html"); time.sleep(15)
+if find("No thanks"): tap("No thanks"); time.sleep(2)
+clean_bar(); shot("layar-2-asli")
+tap("Terjemahkan layar"); wait("Hasil terjemahan layar.*", 40); time.sleep(1); shot("layar-3-terjemahan")
