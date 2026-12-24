@@ -12,39 +12,77 @@ Dibuat oleh **musa-cmyk · Ruang Digital** · [Dukung pengembangan](https://sawe
 
 ## Cara pakai
 
-| 1. Unduh bahasa | 2. Pilih berkas |
-|:---:|:---:|
-| <img src="docs/gambar/hp-1-bahasa.webp" width="250" alt="Tab Bahasa dengan Indonesia, Inggris, dan Jepang terpasang"> | <img src="docs/gambar/hp-2-pilih.webp" width="250" alt="Dokumen Word siap diterjemahkan ke Indonesia"> |
-| Hanya bahasa yang Anda perlukan, sekitar 30 MB per bahasa | Bahasa asalnya dikenali otomatis |
-
-| 3. Ambil hasilnya | 4. Perbaiki bila perlu |
-|:---:|:---:|
-| <img src="docs/gambar/hp-3-hasil.webp" width="250" alt="Terjemahan selesai dan tersimpan di folder Download"> | <img src="docs/gambar/hp-4-koreksi.webp" width="250" alt="Kotak untuk mengubah satu kalimat terjemahan"> |
-| Tersimpan sebagai berkas baru di **Download/Artiin** | Ketuk satu kalimat, ubah, lalu simpan ulang |
+<table>
+  <tr>
+    <th width="50%">1. Unduh bahasa</th>
+    <th width="50%">2. Pilih berkas</th>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/gambar/hp-1-bahasa.webp" width="250" alt="Tab Bahasa dengan Indonesia, Inggris, dan Jepang terpasang"></td>
+    <td align="center"><img src="docs/gambar/hp-2-pilih.webp" width="250" alt="Dokumen Word siap diterjemahkan ke Indonesia"></td>
+  </tr>
+  <tr>
+    <td align="center">Hanya bahasa yang Anda perlukan, sekitar 30 MB per bahasa</td>
+    <td align="center">Bahasa asalnya dikenali otomatis</td>
+  </tr>
+  <tr>
+    <th width="50%">3. Ambil hasilnya</th>
+    <th width="50%">4. Perbaiki bila perlu</th>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/gambar/hp-3-hasil.webp" width="250" alt="Terjemahan selesai dan tersimpan di folder Download"></td>
+    <td align="center"><img src="docs/gambar/hp-4-koreksi.webp" width="250" alt="Kotak untuk mengubah satu kalimat terjemahan"></td>
+  </tr>
+  <tr>
+    <td align="center">Tersimpan sebagai berkas baru di <b>Download/Artiin</b></td>
+    <td align="center">Ketuk satu kalimat, ubah, lalu simpan ulang</td>
+  </tr>
+</table>
 
 ## Komik dan gambar
 
 Artiin membaca teks di setiap balon, termasuk tulisan Jepang tegak, lalu menuliskan terjemahannya di tempat yang sama.
 
-| Halaman asli | Hasil Artiin |
-|:---:|:---:|
-| <img src="docs/gambar/komik-asli.webp" width="380" alt="Halaman komik contoh dengan balon kata berbahasa Jepang"> | <img src="docs/gambar/komik-terjemahan.webp" width="380" alt="Halaman yang sama dengan balon kata berbahasa Indonesia"> |
+<table>
+  <tr>
+    <th width="50%">Halaman asli</th>
+    <th width="50%">Hasil Artiin</th>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/gambar/komik-asli.webp" width="380" alt="Halaman komik contoh dengan balon kata berbahasa Jepang"></td>
+    <td align="center"><img src="docs/gambar/komik-terjemahan.webp" width="380" alt="Halaman yang sama dengan balon kata berbahasa Indonesia"></td>
+  </tr>
+</table>
 
 ## Terjemah layar
 
 Tombol **A文** mengambang di atas aplikasi lain. Ketuk untuk menerjemahkan, ketuk lagi untuk menutup.
 
-| Sebelum | Sesudah |
-|:---:|:---:|
-| <img src="docs/gambar/layar-asli.webp" width="250" alt="Artikel berbahasa Jepang di browser dengan tombol Artiin mengambang"> | <img src="docs/gambar/layar-terjemahan.webp" width="250" alt="Artikel yang sama dengan terjemahan Indonesia di atasnya"> |
+<table>
+  <tr>
+    <th width="50%">Sebelum</th>
+    <th width="50%">Sesudah</th>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/gambar/layar-asli.webp" width="250" alt="Artikel berbahasa Jepang di browser dengan tombol Artiin mengambang"></td>
+    <td align="center"><img src="docs/gambar/layar-terjemahan.webp" width="250" alt="Artikel yang sama dengan terjemahan Indonesia di atasnya"></td>
+  </tr>
+</table>
 
 ## Tema gelap
 
 Mengikuti pengaturan tema di HP.
 
-| Dokumen | Komik |
-|:---:|:---:|
-| <img src="docs/gambar/gelap-dokumen.webp" width="250" alt="Hasil terjemahan dokumen dalam tema gelap"> | <img src="docs/gambar/gelap-komik.webp" width="250" alt="Hasil terjemahan komik dalam tema gelap"> |
+<table>
+  <tr>
+    <th width="50%">Dokumen</th>
+    <th width="50%">Komik</th>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/gambar/gelap-dokumen.webp" width="250" alt="Hasil terjemahan dokumen dalam tema gelap"></td>
+    <td align="center"><img src="docs/gambar/gelap-komik.webp" width="250" alt="Hasil terjemahan komik dalam tema gelap"></td>
+  </tr>
+</table>
 
 <sub>Layar diambil langsung dari Artiin v1.0.13, dan terjemahannya adalah hasil mesin apa adanya. Cerita, komik, dan artikel di gambar adalah contoh buatan sendiri.</sub>
 
