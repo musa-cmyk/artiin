@@ -2,6 +2,17 @@
   "schema": 1,
   "announcements": [
     {
+      "id": "2026-12-24-jepang-layar",
+      "type": "update",
+      "title": "Teks Jepang terbaca, layar tidak lagi hitam",
+      "body": "Deteksi otomatis sekarang mengenali Jepang, Korea, dan Mandarin di gambar dan di layar. Terjemah layar hanya menempelkan terjemahan di atas layar asli; ketuk tombolnya lagi untuk menutup. Komik kini tersimpan di Riwayat. Catatan: di versi 1.0.9 ke bawah, salinan dokumen di Riwayat bisa ikut tercadang ke akun Google Anda; mulai versi ini cadangan itu dimatikan.",
+      "url": "https://github.com/musa-cmyk/artiin/releases/latest",
+      "date": "2026-12-24",
+      "minVersion": "",
+      "maxVersion": "",
+      "pinned": false
+    },
+    {
       "id": "2026-12-20-selamat-datang",
       "type": "info",
       "title": "Selamat datang di Artiin 👋",

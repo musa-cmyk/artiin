@@ -35,7 +35,11 @@ Hasil disimpan sebagai **file baru** di `Download/Artiin/` dengan nama `judul (B
 - **EPUB**: bab, gambar, dan daftar isi tetap. Huruf tebal/miring di tengah paragraf menjadi teks biasa.
 - **PDF**: teks dibaca per halaman, lalu disusun ulang menjadi PDF A4 baru. Gambar dan tata letak kolom tidak ikut. PDF hasil scan (gambar) belum bisa dibaca; itu bagian Fase 2.
 - **TXT**: paragraf dan baris kosong tetap.
-- **Komik/gambar**: teks dibaca dengan ML Kit Text Recognition (lewat Google Play Services; model diunduh sekali saat pertama dipakai). Huruf yang bisa dibaca: Latin, Jepang, Korea, Mandarin, Devanagari. Teks Arab, Thai, Kiril, dll. di gambar belum bisa dibaca. Balon berlatar polos ditutup dengan warna balonnya; teks di atas gambar rumit diberi label lembut.
+- **Komik/gambar**: teks dibaca dengan ML Kit Text Recognition (modelnya sudah ada di dalam aplikasi, jadi langsung bisa dipakai tanpa internet; aksaranya dikenali otomatis, termasuk tulisan Jepang tegak). Huruf yang bisa dibaca: Latin, Jepang, Korea, Mandarin, Devanagari. Teks Arab, Thai, Kiril, dll. di gambar belum bisa dibaca. Balon berlatar polos ditutup dengan warna balonnya; teks di atas gambar rumit diberi label lembut.
+
+### Izin untuk Terjemah layar (Android 15 ke atas)
+
+Kalau muncul peringatan bahwa aplikasi tidak diberi akses: tekan OK, buka Setelan → Aplikasi → Artiin, ketuk titik tiga (⋮) → **Izinkan setelan terbatas**, lalu nyalakan izin "Tampilkan di atas aplikasi lain" lagi. Aplikasi yang melarang tangkapan layar (bank, sebagian komik berbayar) tidak bisa diterjemahkan.
 
 ### Keterbatasan mesin offline
 
@@ -46,12 +50,12 @@ Hasil disimpan sebagai **file baru** di `Download/Artiin/` dengan nama `judul (B
 ## Rencana
 
 1. **Fase 1 (selesai):** Kelola Bahasa, terjemah dokumen, terjemah teks, riwayat, glosarium, banyak file, PDF → Word.
-2. **Fase 2:** terjemah komik dan gambar, link online, tab Web, terjemah layar. Berikutnya: riwayat untuk komik.
+2. **Fase 2:** terjemah komik dan gambar, link online, tab Web, terjemah layar. Riwayat komik juga tersimpan.
 3. **Fase 3:** suara: ucapan ke teks, teks ke suara, percakapan live dengan mikrofon.
 
 ## Privasi
 
-Penerjemahan berjalan di HP. Isi dokumen dan teks tidak dikirim ke mana pun. Terjemah layar hanya menangkap layar saat tombol A文 diketuk, dan tangkapan itu tidak disimpan. Internet hanya dipakai untuk mengunduh paket bahasa (server Google) dan memeriksa pembaruan aplikasi (`meta/info.json` dan GitHub Releases di repo ini). Pustaka ML Kit dapat mengirim statistik teknis anonim ke Google, tanpa isi teks.
+Penerjemahan berjalan di HP. Isi dokumen dan teks tidak dikirim ke mana pun, termasuk ke cadangan akun Google. Terjemah layar hanya menangkap layar saat tombol A文 diketuk, dan tangkapan itu tidak disimpan. Internet hanya dipakai untuk mengunduh paket bahasa (server Google) dan memeriksa pembaruan aplikasi (`meta/info.json` dan GitHub Releases di repo ini). Pustaka ML Kit dapat mengirim statistik teknis anonim ke Google, tanpa isi teks.
 
 ## Pengumuman di lonceng notifikasi
 
@@ -64,6 +68,8 @@ Setiap push ke `main` membangun APK lewat GitHub Actions dan menerbitkan rilis `
 ```
 cd android && ./gradlew :app:assembleRelease
 ```
+
+Sebelum rilis terbit, setiap perubahan diuji otomatis: logika dokumen dan teks, lalu komik, tab Web, dan Terjemah layar di emulator Android 14.
 
 ## Dukung Proyek Ini
 
