@@ -5,7 +5,7 @@ import functools, http.server, os, re, subprocess, sys, threading, time
 
 APK, DEMO, OUT = sys.argv[1:4]
 PKG = "com.musacmyk.artiin"
-BERKAS = f"/sdcard/Android/data/{PKG}/files"
+BERKAS = f"/data/data/{PKG}/cache/contoh"
 os.makedirs(OUT, exist_ok=True)
 
 def sh(*a, timeout=400): return subprocess.run(["adb", *a], capture_output=True, text=True, timeout=timeout, errors="replace").stdout
@@ -52,13 +52,15 @@ print(sh("install", APK))
 for izin in ("SYSTEM_ALERT_WINDOW", "PROJECT_MEDIA"): shell(f"appops set {PKG} {izin} allow")
 shell(f"pm grant {PKG} android.permission.POST_NOTIFICATIONS"); clean_bar()
 shell(f"am start -n {PKG}/.MainActivity"); time.sleep(12)
+# Straight into the app's own folder, owned by the app, so no file picker is needed
+shell(f"mkdir -p {BERKAS}")
 for f in ("The-Old-Lighthouse.docx", "komik-hujan.png"): print(sh("push", f"{DEMO}/{f}", f"{BERKAS}/{f}"))
-shell(f"chmod 666 {BERKAS}/*")
+shell(f"chown -R $(stat -c %u:%g /data/data/{PKG}) {BERKAS}; restorecon -RF {BERKAS}")
 
 # 1. Languages
 tap("Bahasa")
-for b in ("Indonesia", "Inggris", "Jepang"): unduh_bahasa(b)
-wait("3 bahasa terpasang", 240); time.sleep(1); shot("bahasa")
+for i, b in enumerate(("Indonesia", "Inggris", "Jepang"), 1): unduh_bahasa(b); wait(f"{i} bahasa terpasang", 240); time.sleep(1)
+shot("bahasa")
 
 # 2-3. A Word document
 buka("The-Old-Lighthouse.docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document")
