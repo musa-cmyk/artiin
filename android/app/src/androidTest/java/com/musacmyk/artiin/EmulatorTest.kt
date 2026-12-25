@@ -110,6 +110,8 @@ class EmulatorTest {
     }
 
     @Test fun a_isiHalamanTidakTembusKeKepala() {
+        // Android 13+ asks for this on first start, and the question would cover the app
+        hp.executeShellCommand("pm grant ${ctx.packageName} android.permission.POST_NOTIFICATIONS")
         ctx.startActivity(Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
         hp.wait(Until.findObject(By.text("Bahasa")), 20_000).click()
         val menu = hp.wait(Until.findObject(By.desc("Menu")), 10_000).visibleBounds
@@ -118,9 +120,12 @@ class EmulatorTest {
         fun kepala() = instr.uiAutomation.takeScreenshot().copy(Bitmap.Config.ARGB_8888, false)
             .let { Bitmap.createBitmap(it, 0, menu.top, it.width / 2, menu.height()) }
         val sebelum = kepala()
+        fun isi() = hp.findObjects(By.textContains("a")).map { it.text to it.visibleBounds.top }
+        val isiSebelum = isi()
         hp.swipe(hp.displayWidth / 2, hp.displayHeight * 7 / 10, hp.displayWidth / 2, hp.displayHeight * 4 / 10, 40)
         Thread.sleep(1500)
         potret("kepala_digulir")
+        assertTrue("halaman tidak bergulir", isi() != isiSebelum)
         assertTrue("isi halaman terlihat di belakang judul", sebelum.sameAs(kepala()))
     }
 
