@@ -112,6 +112,33 @@ class EmulatorTest {
         assertTrue(r.kotak.toString(), r.kotak.any { "落ちて" in it.asli })
     }
 
+    /** An article page: a title and paragraphs, in the given text size and line spacing. */
+    private fun gambarArtikel(judul: String, paragraf: List<String>, ukuran: Float, jarak: Float): Bitmap {
+        val b = Bitmap.createBitmap(1080, 2000, Bitmap.Config.ARGB_8888)
+        val c = Canvas(b).apply { drawColor(Color.WHITE); translate(58f, 80f) }
+        fun tulis(t: String, u: Float, j: Float, tebal: Boolean) {
+            val p = android.text.TextPaint(Paint.ANTI_ALIAS_FLAG).apply { textSize = u; color = Color.rgb(22, 24, 29); if (tebal) typeface = Typeface.DEFAULT_BOLD }
+            val l = android.text.StaticLayout.Builder.obtain(t, 0, t.length, p, 960).setIncludePad(false)
+                .setLineSpacing(u * j - p.fontSpacing, 1f).build()
+            l.draw(c); c.translate(0f, l.height + u * 1.15f)
+        }
+        tulis(judul, ukuran * 1.6f, 1.3f, true)
+        paragraf.forEach { tulis(it, ukuran, jarak, false) }
+        return b
+    }
+
+    @Test fun a_ukurParagraf() = runBlocking {
+        val jp = listOf("太陽が海を温めます。水は空に上がって、雲になります。", "雲が冷えると、雨が降ります。雨は山に落ちて、川になります。", "川の水は海に戻ります。そして、水の旅がまた始まります。")
+        val en = listOf("The sun warms the sea and the water slowly rises into the sky, where it turns into soft clouds.", "When the clouds grow cold it starts to rain. The rain falls on the mountains and becomes a river.")
+        for (u in listOf(38f, 42f, 46f, 50f, 54f, 58f)) for (j in listOf(1.5f, 1.6f, 1.7f, 1.8f, 1.9f)) {
+            for ((nama, judul, isi, a) in listOf(listOf("jp", "水の旅", jp, com.musacmyk.artiin.komik.Aksara.JEPANG), listOf("en", "The Journey of Water Around Us", en, com.musacmyk.artiin.komik.Aksara.LATIN))) {
+                @Suppress("UNCHECKED_CAST") val blok = Ocr.bacaBlok(gambarArtikel(judul as String, isi as List<String>, u, j), a as com.musacmyk.artiin.komik.Aksara)
+                val n = com.musacmyk.artiin.komik.SusunTeks.susun(blok, a).size
+                println("UJI sapu $nama $u $j kotak=$n/${isi.size + 1} " + if (n == isi.size + 1) "OK" else blok.joinToString(" || ") { b -> b.joinToString(" + ") { "${it.kiri},${it.atas},${it.kanan},${it.bawah} ${it.teks.take(4)}~${it.teks.takeLast(3)}" } })
+            }
+        }
+    }
+
     @Test fun a_isiHalamanTidakTembusKeKepala() {
         // Android 13+ asks for this on first start, and the question would cover the app
         hp.executeShellCommand("pm grant ${ctx.packageName} android.permission.POST_NOTIFICATIONS")
