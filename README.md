@@ -1,7 +1,7 @@
 <p align="center"><img src="docs/gambar/banner.webp" width="100%" alt="Artiin di HP Android: dokumen Word dan halaman komik yang sudah diterjemahkan ke bahasa Indonesia"></p>
 
 <p align="center">
-  <a href="https://github.com/musa-cmyk/artiin/releases/latest"><img src="docs/gambar/tombol-android.webp" height="62" alt="Unduh untuk Android"></a>
+  <a href="https://github.com/musa-cmyk/artiin/releases/latest/download/Artiin.apk"><img src="docs/gambar/tombol-android.webp" height="62" alt="Unduh untuk Android"></a>
 </p>
 
 # Artiin
@@ -84,7 +84,7 @@ Mengikuti pengaturan tema di HP.
   </tr>
 </table>
 
-<sub>Layar diambil langsung dari Artiin v1.0.13, dan terjemahannya adalah hasil mesin apa adanya. Cerita, komik, dan artikel di gambar adalah contoh buatan sendiri.</sub>
+<sub>Layar diambil langsung dari Artiin v1.0.26, dan terjemahannya adalah hasil mesin apa adanya. Cerita, komik, dan artikel di gambar adalah contoh buatan sendiri.</sub>
 
 ## Fitur
 
@@ -130,8 +130,8 @@ Hasil disimpan di `Download/Artiin/` dengan nama `judul (Bahasa).ext`.
 
 ## Memasang di HP
 
-1. Ketuk tombol **Unduh untuk Android** di atas, lalu pilih `Artiin-arm64-….apk`. Berkas ini cocok untuk hampir semua HP sekarang.
-2. Kalau gagal dipasang, ambil `Artiin-universal-….apk`. Untuk HP lama 32-bit, ambil `Artiin-armv7-….apk`.
+1. Ketuk tombol **Unduh untuk Android** di atas. Berkas `Artiin.apk` versi terbaru langsung terunduh dan cocok untuk hampir semua HP sekarang.
+2. Kalau gagal dipasang, ambil `Artiin-universal-….apk` di [Releases](../../releases/latest). Untuk HP lama 32-bit, ambil `Artiin-armv7-….apk`.
 3. Buka berkas APK-nya, lalu izinkan **Instal dari sumber ini**.
 4. Buka Artiin, masuk ke tab **Bahasa**, dan unduh bahasa asal serta bahasa tujuan.
 
