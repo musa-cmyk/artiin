@@ -1,5 +1,6 @@
 package com.musacmyk.artiin.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -125,7 +126,8 @@ private fun androidx.compose.foundation.layout.RowScope.ItemTab(vm: MainViewMode
 private fun Kepala(unread: Int, onBell: () -> Unit, onDukung: () -> Unit, onTentang: () -> Unit, onLapor: () -> Unit) {
     var menu by remember { mutableStateOf(false) }
     Row(
-        Modifier.fillMaxWidth().statusBarsPadding().padding(start = 20.dp, end = 8.dp, top = 12.dp, bottom = 8.dp),
+        // Its own background: pages scroll underneath the header and must not show through it
+        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).statusBarsPadding().padding(start = 20.dp, end = 8.dp, top = 12.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {

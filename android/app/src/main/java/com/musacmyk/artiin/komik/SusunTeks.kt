@@ -53,6 +53,8 @@ object SusunTeks {
         else -> null
     }
 
+    private val AKHIR_KALIMAT = setOf('.', '!', '?', ':', '。', '．', '！', '？', '：', '…')
+
     private class Kelompok(val baris: MutableList<BarisTeks>) {
         var kiri = baris.minOf { it.kiri }; var atas = baris.minOf { it.atas }
         var kanan = baris.maxOf { it.kanan }; var bawah = baris.maxOf { it.bawah }
@@ -72,7 +74,24 @@ object SusunTeks {
             val sela = if (tegak) maxOf(kiri, o.kiri) - minOf(kanan, o.kanan) else maxOf(atas, o.atas) - minOf(bawah, o.bawah)
             val tumpang = if (tegak) minOf(bawah, o.bawah) - maxOf(atas, o.atas) else minOf(kanan, o.kanan) - maxOf(kiri, o.kiri)
             val pendek = (if (tegak) minOf(bawah - atas, o.bawah - o.atas) else minOf(kanan - kiri, o.kanan - o.kiri)).coerceAtLeast(1)
-            return sela <= kecil * 0.8f && tumpang > pendek * 0.3f
+            if (tumpang <= pendek * 0.3f) return false
+            return sela <= kecil * 0.8f || (sela <= kecil * 1.3f && satuParagraf(o))
+        }
+
+        /**
+         * Widely spaced lines of one paragraph (articles): the upper part breaks off mid-sentence at the end
+         * of a full line and the lower part starts at the same left edge. Short stacked items, such as menus,
+         * don't qualify.
+         */
+        private fun satuParagraf(o: Kelompok): Boolean {
+            if (tegak) return false
+            val a = if (atas <= o.atas) this else o
+            val b = if (a === this) o else this
+            val u = minOf(a.ukuran, b.ukuran)
+            if (maxOf(a.ukuran, b.ukuran) > u * 1.3f || kotlin.math.abs(a.kiri - b.kiri) > u) return false
+            val akhir = a.baris.maxByOrNull { it.bawah } ?: return false
+            val selesai = akhir.teks.trim().trimEnd('"', '”', '\'', '’', '」', '』', ')', '）').lastOrNull() in AKHIR_KALIMAT
+            return !selesai && akhir.lebar >= u * 10 && akhir.kanan >= b.kanan - u * 2
         }
     }
 

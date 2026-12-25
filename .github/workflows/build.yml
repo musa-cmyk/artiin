@@ -113,6 +113,9 @@ jobs:
           name: android
           path: out
 
+      # A name without a number, so releases/latest/download/Artiin.apk always gives the newest version
+      - run: cp out/Artiin-arm64-*.apk out/Artiin.apk && ls -la out
+
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.0.${{ github.run_number }}
@@ -121,7 +124,7 @@ jobs:
             **Perubahan:**
             ${{ github.event.head_commit.message }}
 
-            **Cara pasang:** unduh `Artiin-arm64-*.apk` (cocok untuk hampir semua HP sekarang). Kalau gagal dipasang, pakai `Artiin-universal-*.apk`. HP lama 32-bit: `armv7`.
+            **Cara pasang:** unduh `Artiin.apk` (cocok untuk hampir semua HP sekarang). Kalau gagal dipasang, pakai `Artiin-universal-*.apk`. HP lama 32-bit: `armv7`.
             Buka file .apk di HP, lalu izinkan "Instal dari sumber ini".
 
             Commit ${{ github.sha }}.

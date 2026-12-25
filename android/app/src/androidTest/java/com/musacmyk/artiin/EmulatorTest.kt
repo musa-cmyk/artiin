@@ -103,6 +103,27 @@ class EmulatorTest {
         assertTrue(inggris.toString(), inggris.kotak.joinToString(" ") { it.asli }.contains("weather"))
     }
 
+    @Test fun a_kalimatYangPindahBarisTidakTerpotong() = runBlocking {
+        val r = Ocr.baca(gambarTeks("雲が冷えると、雨が降ります。雨は山に落", "ちて、川になります。"), null)
+        println("UJI baris lebar: $r")
+        assertTrue(r.toString(), r.kotak.any { "落ちて" in it.asli })
+    }
+
+    @Test fun a_isiHalamanTidakTembusKeKepala() {
+        ctx.startActivity(Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
+        hp.wait(Until.findObject(By.text("Bahasa")), 20_000).click()
+        val menu = hp.wait(Until.findObject(By.desc("Menu")), 10_000).visibleBounds
+        Thread.sleep(1500)
+        // The title's part of the header, below the clock.
+        fun kepala() = instr.uiAutomation.takeScreenshot().copy(Bitmap.Config.ARGB_8888, false)
+            .let { Bitmap.createBitmap(it, 0, menu.top, it.width / 2, menu.height()) }
+        val sebelum = kepala()
+        hp.swipe(hp.displayWidth / 2, hp.displayHeight * 7 / 10, hp.displayWidth / 2, hp.displayHeight * 4 / 10, 40)
+        Thread.sleep(1500)
+        potret("kepala_digulir")
+        assertTrue("isi halaman terlihat di belakang judul", sebelum.sameAs(kepala()))
+    }
+
     @Test fun b_tulisanTegakManga() = runBlocking {
         val bmp = gambarTegak("今日はとても", "良い天気です")
         val r = Ocr.baca(bmp, null)
