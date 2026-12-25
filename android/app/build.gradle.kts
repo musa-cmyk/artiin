@@ -5,6 +5,9 @@ plugins {
 }
 
 android {
+    // The tests open the same sample page as the README pictures
+    sourceSets["androidTest"].assets.srcDir("../uji/demo")
+
     namespace = "com.musacmyk.artiin"
     compileSdk = 35
 
