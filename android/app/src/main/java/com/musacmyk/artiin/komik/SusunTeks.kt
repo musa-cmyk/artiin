@@ -90,16 +90,8 @@ object SusunTeks {
             val u = minOf(a.ukuran, b.ukuran)
             if (maxOf(a.ukuran, b.ukuran) > u * 1.3f || kotlin.math.abs(a.kiri - b.kiri) > u) return false
             val akhir = a.baris.maxByOrNull { it.bawah } ?: return false
-            val awal = b.baris.minByOrNull { it.atas } ?: return false
-            val jarak = (awal.atas + awal.bawah - akhir.atas - akhir.bawah) / 2f
-            if (jarak <= 0 || jarak > besar * 2.4f || akhir.lebar < besar * 8) return false
-            if (akhir.teks.trim().trimEnd('"', '”', '\'', '’', '」', '』', ')', '）').lastOrNull() in AKHIR_KALIMAT) return false
-            // Asian scripts can break after any character, so there the next "word" is one character.
-            val teks = awal.teks.trim()
-            val kata = teks.substringBefore(' ').let { if (it.any { c -> kana(c) || han(c) }) it.take(1) else it }
-            // The word and the space before it; letters differ in width, so allow half a letter height
-            val lebarKata = awal.lebar * (kata.length + 1f) / maxOf(teks.length, 1)
-            return akhir.kanan + lebarKata + besar * 0.5f >= maxOf(a.kanan, b.kanan)
+            val selesai = akhir.teks.trim().trimEnd('"', '”', '\'', '’', '」', '』', ')', '）').lastOrNull() in AKHIR_KALIMAT
+            return !selesai && akhir.lebar >= u * 10 && akhir.kanan >= b.kanan - u * 2
         }
     }
 
