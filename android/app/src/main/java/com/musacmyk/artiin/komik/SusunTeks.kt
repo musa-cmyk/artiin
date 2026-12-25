@@ -75,31 +75,23 @@ object SusunTeks {
             val tumpang = if (tegak) minOf(bawah, o.bawah) - maxOf(atas, o.atas) else minOf(kanan, o.kanan) - maxOf(kiri, o.kiri)
             val pendek = (if (tegak) minOf(bawah - atas, o.bawah - o.atas) else minOf(kanan - kiri, o.kanan - o.kiri)).coerceAtLeast(1)
             if (tumpang <= pendek * 0.3f) return false
-            return sela <= kecil * 0.8f || satuParagraf(o)
+            return sela <= kecil * 0.8f || (sela <= kecil * 1.3f && satuParagraf(o))
         }
 
         /**
-         * Lines of one paragraph with wide spacing (articles). The gap between two lines says little, since
-         * "are now" is much lower than "The high", so this looks at the distance between their middles, and at
-         * the text: the upper part stops mid-sentence, exactly where the next word no longer fitted. Menus,
-         * lists, and separate paragraphs don't do that.
+         * Widely spaced lines of one paragraph (articles): the upper part breaks off mid-sentence at the end
+         * of a full line and the lower part starts at the same left edge. Short stacked items, such as menus,
+         * don't qualify.
          */
         private fun satuParagraf(o: Kelompok): Boolean {
             if (tegak) return false
             val a = if (atas <= o.atas) this else o
             val b = if (a === this) o else this
-            val besar = maxOf(a.ukuran, b.ukuran)
-            if (besar > minOf(a.ukuran, b.ukuran) * 1.45f || kotlin.math.abs(a.kiri - b.kiri) > besar) return false
+            val u = minOf(a.ukuran, b.ukuran)
+            if (maxOf(a.ukuran, b.ukuran) > u * 1.3f || kotlin.math.abs(a.kiri - b.kiri) > u) return false
             val akhir = a.baris.maxByOrNull { it.bawah } ?: return false
-            val awal = b.baris.minByOrNull { it.atas } ?: return false
-            val jarak = (awal.atas + awal.bawah - akhir.atas - akhir.bawah) / 2f
-            if (jarak <= 0 || jarak > besar * 2.4f || akhir.lebar < besar * 8) return false
-            if (akhir.teks.trim().trimEnd('"', '”', '\'', '’', '」', '』', ')', '）').lastOrNull() in AKHIR_KALIMAT) return false
-            // Asian scripts can break after any character, so there the next "word" is one character.
-            val teks = awal.teks.trim()
-            val kata = teks.substringBefore(' ').let { if (it.any { c -> kana(c) || han(c) }) it.take(1) else it }
-            val lebarKata = awal.lebar * (kata.length + 1f) / maxOf(teks.length, kata.length + 1)
-            return akhir.kanan + lebarKata >= maxOf(a.kanan, b.kanan)
+            val selesai = akhir.teks.trim().trimEnd('"', '”', '\'', '’', '」', '』', ')', '）').lastOrNull() in AKHIR_KALIMAT
+            return !selesai && akhir.lebar >= u * 10 && akhir.kanan >= b.kanan - u * 2
         }
     }
 
