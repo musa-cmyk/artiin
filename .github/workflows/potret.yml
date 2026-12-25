@@ -1,6 +1,6 @@
 name: Potret layar untuk README
 
-# Photographs the released phone app with sample files of our own. Manual, or by pushing to a potret/** branch.
+# Photographs the latest released phone app with sample files of our own. Manual, or by pushing to a potret/** branch.
 # The pictures are in the "potret" artifact; the chosen ones live in docs/gambar.
 on:
   workflow_dispatch:
