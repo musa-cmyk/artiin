@@ -115,18 +115,21 @@ class EmulatorTest {
         ctx.startActivity(Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
         hp.wait(Until.findObject(By.text("Bahasa")), 20_000).click()
         val menu = hp.wait(Until.findObject(By.desc("Menu")), 10_000).visibleBounds
-        Thread.sleep(1500)
-        // The title's part of the header, below the clock.
-        fun kepala() = instr.uiAutomation.takeScreenshot().copy(Bitmap.Config.ARGB_8888, false)
-            .let { Bitmap.createBitmap(it, 0, menu.top, it.width / 2, menu.height()) }
-        val sebelum = kepala()
-        fun isi() = hp.findObjects(By.textContains("a")).map { it.text to it.visibleBounds.top }
-        val isiSebelum = isi()
+        fun layar() = instr.uiAutomation.takeScreenshot().copy(Bitmap.Config.ARGB_8888, false)
+        // The title's part of the header, below the clock
+        fun kepala(l: Bitmap) = Bitmap.createBitmap(l, 0, menu.top, l.width / 2, menu.height())
+        fun isi(l: Bitmap) = Bitmap.createBitmap(l, 0, l.height / 3, l.width, l.height / 3)
+        fun tenang(): Bitmap { // the list may still be loading, or scrolling
+            var l = layar()
+            repeat(20) { Thread.sleep(1000); val b = layar(); if (isi(b).sameAs(isi(l))) return b; l = b }
+            return l
+        }
+        val sebelum = tenang()
         hp.swipe(hp.displayWidth / 2, hp.displayHeight * 7 / 10, hp.displayWidth / 2, hp.displayHeight * 4 / 10, 40)
-        Thread.sleep(1500)
-        potret("kepala_digulir")
-        assertTrue("halaman tidak bergulir", isi() != isiSebelum)
-        assertTrue("isi halaman terlihat di belakang judul", sebelum.sameAs(kepala()))
+        val sesudah = tenang()
+        simpanGambar(sesudah, "kepala_digulir")
+        assertTrue("halaman tidak bergulir", !isi(sebelum).sameAs(isi(sesudah)))
+        assertTrue("isi halaman terlihat di belakang judul", kepala(sebelum).sameAs(kepala(sesudah)))
     }
 
     @Test fun b_tulisanTegakManga() = runBlocking {
