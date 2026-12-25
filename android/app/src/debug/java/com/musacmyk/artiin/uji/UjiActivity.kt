@@ -14,7 +14,11 @@ class UjiActivity : Activity() {
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
         if (intent.getBooleanExtra("terlindungi", false)) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-        setContentView(TextView(this).apply {
+        val html = intent.getStringExtra("html")
+        if (html != null) setContentView(android.webkit.WebView(this).apply {
+            settings.useWideViewPort = true
+            loadDataWithBaseURL("https://contoh.invalid/", html, "text/html", "utf-8", null)
+        }) else setContentView(TextView(this).apply {
             text = intent.getStringExtra("teks")
             textSize = 24f
             setTextColor(Color.BLACK)

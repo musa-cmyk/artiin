@@ -16,7 +16,9 @@ import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
 import com.musacmyk.artiin.komik.KerjaKomik
 import com.musacmyk.artiin.komik.Kotak
+import com.musacmyk.artiin.komik.Aksara
 import com.musacmyk.artiin.komik.Ocr
+import com.musacmyk.artiin.komik.SusunTeks
 import com.musacmyk.artiin.komik.PenataTeks
 import com.musacmyk.artiin.komik.RiwayatKomik
 import com.musacmyk.artiin.lang.PaketBahasa
@@ -103,10 +105,33 @@ class EmulatorTest {
         assertTrue(inggris.toString(), inggris.kotak.joinToString(" ") { it.asli }.contains("weather"))
     }
 
-    @Test fun a_kalimatYangPindahBarisTidakTerpotong() = runBlocking {
-        val r = Ocr.baca(gambarTeks("雲が冷えると、雨が降ります。雨は山に落", "ちて、川になります。"), null)
-        println("UJI baris lebar: $r")
-        assertTrue(r.toString(), r.kotak.any { "落ちて" in it.asli })
+    /** An article page: a title and paragraphs, in the given text size and line spacing. */
+    private fun gambarArtikel(judul: String, paragraf: List<String>, ukuran: Float, jarak: Float): Bitmap {
+        val b = Bitmap.createBitmap(1080, 2000, Bitmap.Config.ARGB_8888)
+        val c = Canvas(b).apply { drawColor(Color.WHITE); translate(58f, 80f) }
+        fun tulis(t: String, u: Float, j: Float, tebal: Boolean) {
+            val p = android.text.TextPaint(Paint.ANTI_ALIAS_FLAG).apply { textSize = u; color = Color.rgb(22, 24, 29); if (tebal) typeface = Typeface.DEFAULT_BOLD }
+            val l = android.text.StaticLayout.Builder.obtain(t, 0, t.length, p, 960).setIncludePad(false)
+                .setLineSpacing(u * j - p.fontSpacing, 1f).build()
+            l.draw(c); c.translate(0f, l.height + u * 1.15f)
+        }
+        tulis(judul, ukuran * 1.6f, 1.3f, true)
+        paragraf.forEach { tulis(it, ukuran, jarak, false) }
+        return b
+    }
+
+    @Test fun a_paragrafTetapUtuhPadaBanyakUkuran() = runBlocking {
+        val jp = listOf("太陽が海を温めます。水は空に上がって、雲になります。", "雲が冷えると、雨が降ります。雨は山に落ちて、川になります。", "川の水は海に戻ります。そして、水の旅がまた始まります。")
+        val en = listOf("The sun warms the sea and the water slowly rises into the sky, where it turns into soft clouds.", "When the clouds grow cold it starts to rain. The rain falls on the mountains and becomes a river.")
+        val salah = ArrayList<String>()
+        for (u in UKURAN) for (j in JARAK) for (a in listOf(Aksara.JEPANG, Aksara.LATIN)) {
+            val isi = if (a == Aksara.JEPANG) jp else en
+            val blok = Ocr.bacaBlok(gambarArtikel(if (a == Aksara.JEPANG) "水の旅" else "The Journey of Water Around Us", isi, u, j), a)
+            val n = SusunTeks.susun(blok, a).size
+            if (n != isi.size + 1) salah += "$a $u $j: $n kotak, " + blok.joinToString(" || ") { b -> b.joinToString(" + ") { "${it.kiri},${it.atas},${it.kanan},${it.bawah} ${it.teks.take(4)}~${it.teks.takeLast(3)}" } }
+        }
+        salah.forEach { println("UJI pecah $it") }
+        assertEquals("${salah.size} susunan pecah atau menyatu", 0, salah.size)
     }
 
     @Test fun a_isiHalamanTidakTembusKeKepala() {
@@ -164,6 +189,20 @@ class EmulatorTest {
         assertTrue("hasil kedua tidak muncul", hp.wait(Until.hasObject(HASIL), 30_000))
         Thread.sleep(500)
         assertTrue(terang() > 0.5f)
+    }
+
+    /** The sample article in a browser view, translated with the floating button like a user would. */
+    @Test fun c_paragrafArtikelTidakTerpotong() {
+        paket("ja", "id")
+        izin()
+        bukaLayar("", terlindungi = false, html = instr.context.assets.open("artikel.html").use { it.readBytes().decodeToString() })
+        tombol().click()
+        assertTrue("hasil tidak muncul", hp.wait(Until.hasObject(HASIL), 30_000))
+        Thread.sleep(800)
+        potret("artikel")
+        println("UJI artikel: ${LayananLayar.teksTerakhir}")
+        assertTrue(LayananLayar.teksTerakhir.toString(), LayananLayar.teksTerakhir.any { "落ちて" in it })
+        assertEquals(4, LayananLayar.teksTerakhir.size) // the title and three paragraphs
     }
 
     @Test fun d_aplikasiTerlindungiTidakMembuatLayarHitam() {
@@ -242,9 +281,9 @@ class EmulatorTest {
         for (op in listOf("SYSTEM_ALERT_WINDOW", "PROJECT_MEDIA")) hp.executeShellCommand("appops set ${ctx.packageName} $op allow")
     }
 
-    private fun bukaLayar(teks: String, terlindungi: Boolean) {
+    private fun bukaLayar(teks: String, terlindungi: Boolean, html: String? = null) {
         ctx.startActivity(Intent(ctx, UjiActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
-            .putExtra("teks", teks).putExtra("terlindungi", terlindungi).putExtra("rekam", true))
+            .putExtra("teks", teks).putExtra("html", html).putExtra("terlindungi", terlindungi).putExtra("rekam", true))
         if (!hp.wait(Until.hasObject(TOMBOL), 15_000)) { potret("gagal_mulai"); throw AssertionError("tombol mengambang tidak muncul") }
         Thread.sleep(1500)
     }
@@ -261,6 +300,8 @@ class EmulatorTest {
     }
 
     private companion object {
+        val UKURAN = listOf(42f, 46f, 50f, 58f)
+        val JARAK = listOf(1.5f, 1.8f, 1.9f)
         val TOMBOL = By.desc("Terjemahkan layar")!!
         val HASIL = By.descStartsWith("Hasil terjemahan layar")!!
     }

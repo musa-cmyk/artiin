@@ -276,6 +276,7 @@ class LayananLayar : Service() {
             ?: throw GalatTerjemah("Bahasa di layar tidak bisa dikenali. Pilih bahasa asal di Artiin.")
         if (!PaketBahasa.terpasang(src)) throw GalatTerjemah("Teks di layar berbahasa ${DaftarBahasa.nama(src)}. Unduh paketnya di Artiin → tab Bahasa.")
         if (src == ke) throw GalatTerjemah("Teks di layar sudah berbahasa ${DaftarBahasa.nama(ke)}.")
+        teksTerakhir = kotak.map { it.asli }
         return PenataTeks.lapisan(bmp, kotak.map { it.copy(terjemahan = Mesin.terjemahkan(it.asli, src, ke)) })
     }
 
@@ -337,6 +338,7 @@ class LayananLayar : Service() {
             v.setImageDrawable(null) // the picture is freed with the view; recycling it here could still be mid-draw
         }
         hasil = null
+        teksTerakhir = emptyList()
     }
 
     private fun notif(): Notification {
@@ -374,6 +376,9 @@ class LayananLayar : Service() {
                 mpm.createScreenCaptureIntent(MediaProjectionConfig.createConfigForDefaultDisplay())
             else mpm.createScreenCaptureIntent()
         }
+
+        /** What is being shown now, for the tests. Memory only, gone when the result is closed. */
+        @Volatile internal var teksTerakhir: List<String> = emptyList()
 
         private const val KANAL = "layar"
         private const val ID = 9
