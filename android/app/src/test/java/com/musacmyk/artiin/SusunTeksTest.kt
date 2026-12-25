@@ -34,6 +34,19 @@ class SusunTeksTest {
         assertEquals(listOf("日本語の記事"), SusunTeks.susun(blok, Aksara.JEPANG).map { it.asli })
     }
 
+    @Test fun paragrafBerjarakLebarTetapSatu() {
+        // Line height 30, 32 between the lines: "落ちて" must not be torn apart.
+        val blok = listOf(listOf(BarisTeks(60, 100, 960, 130, "雲が冷えると、雨が降ります。雨は山に落")), listOf(BarisTeks(62, 162, 480, 192, "ちて、川になります。")))
+        assertEquals(listOf("雲が冷えると、雨が降ります。雨は山に落ちて、川になります。"), SusunTeks.susun(blok, Aksara.JEPANG).map { it.asli })
+    }
+
+    @Test fun paragrafBerbedaDanMenuTidakDigabung() {
+        val paragraf = listOf(listOf(BarisTeks(60, 100, 960, 130, "The first paragraph ends right here.")), listOf(BarisTeks(60, 162, 900, 192, "Another one starts below it")))
+        assertEquals(2, SusunTeks.susun(paragraf, Aksara.LATIN).size)
+        val menu = listOf(listOf(BarisTeks(60, 100, 230, 130, "Notifications")), listOf(BarisTeks(60, 162, 200, 192, "Privacy")))
+        assertEquals(2, SusunTeks.susun(menu, Aksara.LATIN).size)
+    }
+
     @Test fun hurufKapitalKomikDirapikan() {
         val blok = listOf(listOf(BarisTeks(0, 0, 200, 30, "WHAT ARE YOU"), BarisTeks(0, 34, 200, 64, "DOING? I AM HERE")))
         assertEquals("What are you doing? I am here", SusunTeks.susun(blok, Aksara.LATIN).single().asli)

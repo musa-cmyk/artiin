@@ -103,6 +103,35 @@ class EmulatorTest {
         assertTrue(inggris.toString(), inggris.kotak.joinToString(" ") { it.asli }.contains("weather"))
     }
 
+    @Test fun a_kalimatYangPindahBarisTidakTerpotong() = runBlocking {
+        val r = Ocr.baca(gambarTeks("雲が冷えると、雨が降ります。雨は山に落", "ちて、川になります。"), null)
+        println("UJI baris lebar: $r")
+        assertTrue(r.toString(), r.kotak.any { "落ちて" in it.asli })
+    }
+
+    @Test fun a_isiHalamanTidakTembusKeKepala() {
+        // Android 13+ asks for this on first start, and the question would cover the app
+        hp.executeShellCommand("pm grant ${ctx.packageName} android.permission.POST_NOTIFICATIONS")
+        ctx.startActivity(Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
+        hp.wait(Until.findObject(By.text("Bahasa")), 20_000).click()
+        val menu = hp.wait(Until.findObject(By.desc("Menu")), 10_000).visibleBounds
+        fun layar() = instr.uiAutomation.takeScreenshot().copy(Bitmap.Config.ARGB_8888, false)
+        // The title's part of the header, below the clock
+        fun kepala(l: Bitmap) = Bitmap.createBitmap(l, 0, menu.top, l.width / 2, menu.height())
+        fun isi(l: Bitmap) = Bitmap.createBitmap(l, 0, l.height / 3, l.width, l.height / 3)
+        fun tenang(): Bitmap { // the list may still be loading, or scrolling
+            var l = layar()
+            repeat(20) { Thread.sleep(1000); val b = layar(); if (isi(b).sameAs(isi(l))) return b; l = b }
+            return l
+        }
+        val sebelum = tenang()
+        hp.swipe(hp.displayWidth / 2, hp.displayHeight * 7 / 10, hp.displayWidth / 2, hp.displayHeight * 4 / 10, 40)
+        val sesudah = tenang()
+        simpanGambar(sesudah, "kepala_digulir")
+        assertTrue("halaman tidak bergulir", !isi(sebelum).sameAs(isi(sesudah)))
+        assertTrue("isi halaman terlihat di belakang judul", kepala(sebelum).sameAs(kepala(sesudah)))
+    }
+
     @Test fun b_tulisanTegakManga() = runBlocking {
         val bmp = gambarTegak("今日はとても", "良い天気です")
         val r = Ocr.baca(bmp, null)
