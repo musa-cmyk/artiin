@@ -98,8 +98,9 @@ object SusunTeks {
             // Asian scripts can break after any character, so there the next "word" is one character.
             val teks = awal.teks.trim()
             val kata = teks.substringBefore(' ').let { if (it.any { c -> kana(c) || han(c) }) it.take(1) else it }
-            val lebarKata = awal.lebar * (kata.length + 1f) / maxOf(teks.length, kata.length + 1)
-            return akhir.kanan + lebarKata >= maxOf(a.kanan, b.kanan)
+            // The word and the space before it; letters differ in width, so allow half a letter height
+            val lebarKata = awal.lebar * (kata.length + 1f) / maxOf(teks.length, 1)
+            return akhir.kanan + lebarKata + besar * 0.5f >= maxOf(a.kanan, b.kanan)
         }
     }
 
