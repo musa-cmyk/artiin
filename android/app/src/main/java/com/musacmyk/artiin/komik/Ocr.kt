@@ -80,7 +80,7 @@ object Ocr {
     }
 
     /** Text blocks as lines. Very tall pages (webtoons) are read in overlapping strips. */
-    private suspend fun bacaBlok(bmp: Bitmap, a: Aksara): List<List<BarisTeks>> {
+    internal suspend fun bacaBlok(bmp: Bitmap, a: Aksara): List<List<BarisTeks>> {
         val r = ambil(a)
         val tinggiPotong = maxOf(1600, bmp.width * 2)
         val tumpang = 240

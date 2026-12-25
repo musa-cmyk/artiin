@@ -103,10 +103,13 @@ class EmulatorTest {
         assertTrue(inggris.toString(), inggris.kotak.joinToString(" ") { it.asli }.contains("weather"))
     }
 
+    /** A real screenshot of our own sample article (android/uji/demo), as the floating button sees it. */
     @Test fun a_kalimatYangPindahBarisTidakTerpotong() = runBlocking {
-        val r = Ocr.baca(gambarTeks("雲が冷えると、雨が降ります。雨は山に落", "ちて、川になります。"), null)
-        println("UJI baris lebar: $r")
-        assertTrue(r.toString(), r.kotak.any { "落ちて" in it.asli })
+        val bmp = instr.context.assets.open("artikel-jepang.webp").use { android.graphics.BitmapFactory.decodeStream(it) }
+        Ocr.bacaBlok(bmp, com.musacmyk.artiin.komik.Aksara.JEPANG).forEach { println("UJI blok: $it") }
+        val r = Ocr.baca(bmp, null)
+        println("UJI artikel: ${r.kotak.map { it.asli }}")
+        assertTrue(r.kotak.toString(), r.kotak.any { "落ちて" in it.asli })
     }
 
     @Test fun a_isiHalamanTidakTembusKeKepala() {
